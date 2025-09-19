@@ -3,12 +3,8 @@ import { trpc } from '@/trpc/client';
 import React from 'react';
 
 const ClientPage = () => {
-  const [data] = trpc.hello.useSuspenseQuery({ text: 'Quynh Nguyen' });
-  return (
-    <div>
-      <div>Client says: {data.greeting}</div>
-    </div>
-  );
+  const [data] = trpc.categories.getMany.useSuspenseQuery();
+  return <div>{JSON.stringify(data)}</div>;
 };
 
 export default ClientPage;
