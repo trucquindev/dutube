@@ -1,18 +1,19 @@
-'use server';
+import HomeView from '@/modules/home/ui/view/home-view';
 import { HydrateClient, trpc } from '@/trpc/server';
-import ClientPage from './client';
-import { Suspense } from 'react';
-import { ErrorBoundary } from 'react-error-boundary';
 
-export default async function Home() {
+export const dynamic = 'force-dynamic';
+interface HomeViewProps {
+  searchParams: Promise<{
+    categoryId?: string;
+  }>;
+}
+const Page = async ({ searchParams }: HomeViewProps) => {
+  const { categoryId } = await searchParams;
   void trpc.categories.getMany.prefetch();
   return (
     <HydrateClient>
-      <Suspense fallback={<div>Loading...</div>}>
-        <ErrorBoundary fallback={<div>Something went wrong</div>}>
-          <ClientPage />
-        </ErrorBoundary>
-      </Suspense>
+      <HomeView categoryId={categoryId} />
     </HydrateClient>
   );
-}
+};
+export default Page;
