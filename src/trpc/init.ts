@@ -44,13 +44,24 @@ export const protectedProcedure = t.procedure.use(async function isAuthed(
       message: 'User not found.',
     });
   }
-  const { success } = await rateLimit.limit(ctx.clerkUserId);
-  if (!success) {
-    throw new TRPCError({
-      code: 'TOO_MANY_REQUESTS',
-      message: 'You are sending too many requests. Please try again later.',
-    });
+  // check user in ctx before applying rate limit
+  if (ctx.clerkUserId) {
+    try {
+      const { success } = await rateLimit.limit(ctx.clerkUserId);
+      if (!success) {
+        throw new TRPCError({
+          code: 'TOO_MANY_REQUESTS',
+          message: 'You are sending too many requests. Please try again later.',
+        });
+      }
+    } catch (err) {
+      console.warn(
+        '⚠️ Rate limit skipped (Upstash fetch failed):',
+        (err as Error).message
+      );
+    }
   }
+
   return opts.next({
     ctx: {
       ...ctx,
