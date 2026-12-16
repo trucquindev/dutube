@@ -4,11 +4,14 @@ import './globals.css';
 import { ClerkProvider } from '@clerk/nextjs';
 import { TRPCProvider } from '@/trpc/client';
 import { Toaster } from '@/components/ui/sonner';
+import { AppThemeProvider } from '@/components/providers/theme-provider';
+import { AppLayout } from '@/components/layout/app-layout';
+
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Du Tu Be',
-  description: 'Du tu be created by Quynh Nguyen',
+  title: 'VideoMind - Watch, Understand, Discover',
+  description: 'VideoMind: A video-sharing platform with AI-powered features for learning and discovery.',
 };
 
 export default function RootLayout({
@@ -18,14 +21,19 @@ export default function RootLayout({
 }>) {
   return (
     <ClerkProvider>
-      <html lang="en">
+      <html lang="en" suppressHydrationWarning>
         <body className={inter.className}>
-          <TRPCProvider>
-            <Toaster />
-            {children}
-          </TRPCProvider>
+          <AppThemeProvider>
+            <TRPCProvider>
+              <AppLayout>
+                {children}
+              </AppLayout>
+              <Toaster />
+            </TRPCProvider>
+          </AppThemeProvider>
         </body>
       </html>
     </ClerkProvider>
   );
 }
+

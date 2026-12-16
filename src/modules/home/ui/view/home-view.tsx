@@ -1,14 +1,29 @@
-import React from 'react';
-import { CategoriesSection } from '../sections/categories-sections';
+'use client';
+
+import React, { Suspense } from 'react';
+import { CategoriesSection } from '../sections/categories-section';
+import { VideosSection } from '../sections/videos-section';
+
 interface HomeViewProps {
   categoryId?: string;
 }
-const HomeView = ({ categoryId }: HomeViewProps) => {
+
+export default function HomeView({ categoryId }: HomeViewProps) {
   return (
-    <div className="max-w-[2400px] mx-auto mb-10 px-4 pt-2.5 flex flex-col gap-y-6">
-      <CategoriesSection categoryId={categoryId} />
+    <div className="w-full">
+      {/* Categories Filter */}
+      <div className="sticky top-16 z-40 bg-background border-b">
+        <Suspense fallback={<div className="h-14" />}>
+          <CategoriesSection categoryId={categoryId} />
+        </Suspense>
+      </div>
+
+      {/* Videos Grid */}
+      <main className="max-w-[2400px] mx-auto px-4 py-6">
+        <Suspense fallback={<div className="h-96" />}>
+          <VideosSection categoryId={categoryId} />
+        </Suspense>
+      </main>
     </div>
   );
-};
-
-export default HomeView;
+}

@@ -1,9 +1,5 @@
-import React from 'react'
-import HomeLayout from '@/modules/home/ui/layouts/home-layout'
-const layout = ({children}:{children:React.ReactNode}) => {
-  return (
-    <HomeLayout>{children}</HomeLayout>
-  )
-}
+import React from 'react';
 
-export default layout
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return <>{children}</>;
+}

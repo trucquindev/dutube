@@ -66,7 +66,6 @@ const VideosSectionsSuspense = () => {
           </TableBody>
         </Table>
       </div>
-      {JSON.stringify(videos)}
       <InfiniteScroll
         isManual={false}
         hasNextPage={query.hasNextPage}
