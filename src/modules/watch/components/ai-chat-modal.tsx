@@ -39,6 +39,39 @@ export function AiChatModal({
   const [guestSessionToken, setGuestSessionToken] = useState<string>('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  // Load messages from localStorage on mount
+  useEffect(() => {
+    if (isOpen) {
+      const storageKey = `ai-chat-${videoId}`;
+      const stored = localStorage.getItem(storageKey);
+      if (stored) {
+        try {
+          const data = JSON.parse(stored);
+          setMessages(data.messages || []);
+          setSessionId(data.sessionId || '');
+          setGuestSessionToken(data.guestSessionToken || '');
+        } catch (err) {
+          console.error('Failed to load chat history:', err);
+        }
+      }
+    }
+  }, [isOpen, videoId]);
+
+  // Save messages to localStorage whenever they change
+  useEffect(() => {
+    if (isOpen && messages.length > 0) {
+      const storageKey = `ai-chat-${videoId}`;
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          messages,
+          sessionId,
+          guestSessionToken,
+        })
+      );
+    }
+  }, [messages, sessionId, guestSessionToken, videoId, isOpen]);
+
   // Auto scroll to bottom
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });

@@ -158,3 +158,34 @@ export async function updateChannel(
 export async function deleteChannel(channelId: string, token: string): Promise<{ success: boolean }> {
   return del<{ success: boolean }>(`/channels/${channelId}`, token);
 }
+
+/**
+ * Subscribe response type
+ */
+export interface SubscribeResponse {
+  channelId: string;
+  subscribed: boolean;
+  subscriberCount: number;
+}
+
+/**
+ * Đăng ký channel
+ * POST /channels/:id/subscribe
+ */
+export async function subscribeToChannel(
+  channelId: string,
+  token: string
+): Promise<SubscribeResponse> {
+  return post<SubscribeResponse>(`/channels/${channelId}/subscribe`, {}, token);
+}
+
+/**
+ * Hủy đăng ký channel
+ * DELETE /channels/:id/subscribe
+ */
+export async function unsubscribeFromChannel(
+  channelId: string,
+  token: string
+): Promise<SubscribeResponse> {
+  return del<SubscribeResponse>(`/channels/${channelId}/subscribe`, token);
+}

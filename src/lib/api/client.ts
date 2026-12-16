@@ -82,12 +82,17 @@ async function request<T>(
   const timeoutId = setTimeout(() => controller.abort(), timeout);
 
   try {
+    // For localhost (development), never send credentials to avoid CORS wildcard issues
+    // For production, use credentials only with token
+    const isLocalhost = url.includes('localhost') || url.includes('127.0.0.1');
+    const credentialsMode = isLocalhost && !token ? 'omit' : (token ? 'omit' : 'include');
+
     const response = await fetch(url, {
       method,
       headers: finalHeaders,
       body: body ? JSON.stringify(body) : undefined,
       signal: controller.signal,
-      credentials: 'include', // Include cookies nếu có
+      credentials: credentialsMode,
     });
 
     clearTimeout(timeoutId);
