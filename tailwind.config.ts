@@ -60,13 +60,44 @@ export default {
   				'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
   				border: 'hsl(var(--sidebar-border))',
   				ring: 'hsl(var(--sidebar-ring))'
+  			},
+  			vm: {
+  				primary: 'hsl(220 90% 56%)',
+  				secondary: 'hsl(180 70% 50%)',
+  				accent: 'hsl(240 85% 55%)',
   			}
   		},
   		borderRadius: {
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',
   			sm: 'calc(var(--radius) - 4px)'
-  		}
+  		},
+  		spacing: {
+  			xs: '4px',
+  			sm: '8px',
+  			md: '12px',
+  			lg: '16px',
+  			xl: '24px',
+  			'2xl': '32px',
+  			'3xl': '48px',
+  		},
+  		boxShadow: {
+  			sm: '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+  			md: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+  			lg: '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+  			xl: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+  		},
+  		screens: {
+  			xs: '320px',
+  			sm: '640px',
+  			md: '768px',
+  			lg: '1024px',
+  			xl: '1280px',
+  			'2xl': '1536px',
+  		},
+  		transitionDuration: {
+  			DEFAULT: '200ms',
+  		},
   	}
   },
   // eslint-disable-next-line @typescript-eslint/no-require-imports

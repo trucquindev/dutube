@@ -6,23 +6,27 @@ import { initTRPC, TRPCError } from '@trpc/server';
 import { eq } from 'drizzle-orm';
 import { cache } from 'react';
 import superjson from 'superjson';
+
 export const createTRPCContext = cache(async () => {
   const { userId } = await auth();
   return { clerkUserId: userId };
 });
 
 export type TRPCContext = Awaited<ReturnType<typeof createTRPCContext>>;
-// Avoid exporting the entire t-object
-// since it's not very descriptive.
-// For instance, the use of a t variable
-// is common in i18n libraries.
+
 const t = initTRPC.context<TRPCContext>().create({
   transformer: superjson,
 });
+
 // Base router and procedure helpers
 export const createTRPCRouter = t.router;
 export const createCallerFactory = t.createCallerFactory;
+
+// Base procedure - accessible to all users (no authentication required)
 export const baseProcedure = t.procedure;
+export const publicProcedure = t.procedure;
+
+// Protected procedure - requires authentication
 export const protectedProcedure = t.procedure.use(async function isAuthed(
   opts
 ) {
