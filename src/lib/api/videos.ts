@@ -22,6 +22,12 @@ export interface Video {
   updated_at: string;
 }
 
+export interface VideoPlayback {
+  videoId: string;
+  playbackUrl: string;
+  playbackUrlExpiresAt: string;
+}
+
 export interface PublicVideoQuery {
   page?: number;
   limit?: number;
@@ -127,6 +133,14 @@ export async function getTrendingVideos(query?: PublicVideoQuery): Promise<Video
  */
 export async function getVideo(videoId: string): Promise<Video> {
   return get<Video>(`/videos/${videoId}`);
+}
+
+/**
+ * Lấy URL xem tạm thời cho video công khai
+ * GET /videos/:id/playback
+ */
+export async function getVideoPlayback(videoId: string): Promise<VideoPlayback> {
+  return get<VideoPlayback>(`/videos/${videoId}/playback`);
 }
 
 /**

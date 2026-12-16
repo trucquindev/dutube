@@ -10,6 +10,7 @@ import type {
   Category,
   CategoriesListResponse,
   Video,
+  VideoPlayback,
   VideosListResponse,
   PublicVideoQuery,
   CreateVideoPayload,
@@ -50,6 +51,7 @@ export const queryKeys = {
       ['videos', 'search', search, query] as const,
     trending: (query?: PublicVideoQuery) => ['videos', 'trending', query] as const,
     detail: (id: string) => ['videos', 'detail', id] as const,
+    playback: (id: string) => ['videos', 'playback', id] as const,
     related: (id: string, query?: PublicVideoQuery) =>
       ['videos', 'related', id, query] as const,
     my: {
@@ -192,6 +194,22 @@ export function useVideo(
     queryKey: queryKeys.videos.detail(videoId),
     queryFn: () => api.getVideo(videoId),
     enabled: !!videoId,
+    ...options,
+  });
+}
+
+export function useVideoPlayback(
+  videoId: string,
+  options?: UseQueryOptions<VideoPlayback>
+) {
+  return useQuery({
+    queryKey: queryKeys.videos.playback(videoId),
+    queryFn: () => api.getVideoPlayback(videoId),
+    enabled: !!videoId,
+    staleTime: 1000 * 60 * 30,
+    gcTime: 1000 * 60 * 60,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
     ...options,
   });
 }
