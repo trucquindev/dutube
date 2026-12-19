@@ -1,7 +1,7 @@
-import { StudioComingSoon } from '@/modules/studio/components/studio-coming-soon';
+import { UploadVideoPage } from '@/modules/studio/components/upload-video-page';
 
 export const dynamic = 'force-dynamic';
 
 export default function UploadPage() {
-  return <StudioComingSoon title="Upload videos" />;
+  return <UploadVideoPage />;
 }
