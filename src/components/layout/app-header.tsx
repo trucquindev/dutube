@@ -7,6 +7,8 @@ import { ThemeToggle } from '@/components/common/theme-toggle';
 import { UserMenu } from './user-menu';
 import { SearchBar } from './search-bar';
 import { useRouter } from 'next/navigation';
+import { useAuthToken } from '@/modules/watch/components/watch-auth';
+import { useNotifications } from '@/modules/notifications/notifications-data';
 
 interface AppHeaderProps {
   onSidebarToggle: () => void;
@@ -14,6 +16,8 @@ interface AppHeaderProps {
 
 export function AppHeader({ onSidebarToggle }: AppHeaderProps) {
   const router = useRouter();
+  const { token, user } = useAuthToken();
+  const { unread } = useNotifications(token, user?.id);
 
   return (
     <header className="sticky top-0 z-50 bg-background">
@@ -56,8 +60,10 @@ export function AppHeader({ onSidebarToggle }: AppHeaderProps) {
             variant="ghost"
             size="icon"
             title="Notifications"
+            aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+            asChild
           >
-            <Bell className="h-5 w-5" />
+            <Link href="/notifications" className="relative"><Bell className="h-5 w-5" />{unread > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-red-600" />}</Link>
           </Button>
 
           <ThemeToggle />

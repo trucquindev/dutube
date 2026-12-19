@@ -8,6 +8,7 @@ export function syncSubscriptionCache(client: QueryClient, result: SubscriptionS
   return Promise.all([
     client.invalidateQueries({ queryKey: ['subscriptions'] }),
     client.invalidateQueries({ queryKey: ['subscription-feed'] }),
+    client.invalidateQueries({ queryKey: ['notifications'] }),
     client.invalidateQueries({ queryKey: ['channels', 'detail', result.channelId] }),
     client.invalidateQueries({ queryKey: ['public-channel'] }),
   ]);
