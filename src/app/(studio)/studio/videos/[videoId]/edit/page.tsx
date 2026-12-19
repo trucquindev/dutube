@@ -1,9 +1,8 @@
-'use client';
-
-import { StudioComingSoon } from '@/modules/studio/components/studio-coming-soon';
+import { EditVideoPage } from '@/modules/studio/components/edit-video-page';
 
 export const dynamic = 'force-dynamic';
 
-export default function EditVideoPageRoute() {
-  return <StudioComingSoon title="Video details" />;
+export default async function EditVideoPageRoute({ params }: { params: Promise<{ videoId: string }> }) {
+  const { videoId } = await params;
+  return <EditVideoPage videoId={videoId} />;
 }

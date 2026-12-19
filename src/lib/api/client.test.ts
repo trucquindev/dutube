@@ -54,3 +54,25 @@ test('reuses a token refreshed by another tab instead of rotating it again', asy
   await assert.doesNotReject(get('/secure', 'expired'));
   assert.equal(refreshes, 0);
 });
+
+test('preserves the session when Identity is unavailable and reports the refresh failure', async () => {
+  saveSession({ access_token: 'expired', refresh_token: 'valid-refresh' });
+  globalThis.fetch = async (input) => String(input).endsWith('/auth/refresh') ? new Response('{}', { status: 502 }) : new Response('{}', { status: 401 });
+  await assert.rejects(get('/secure'), (error: unknown) => (error as {status:number;code:string}).status === 502 && (error as {code:string}).code === 'AUTH_REFRESH_UNAVAILABLE');
+  assert.equal(storedAccessToken(), 'expired');
+  assert.equal(storedRefreshToken(), 'valid-refresh');
+});
+
+test('does not clear credentials when another tab refreshes during an invalid response', async () => {
+  saveSession({ access_token: 'expired', refresh_token: 'old-refresh' });
+  globalThis.fetch = async (input, init) => {
+    if (String(input).endsWith('/auth/refresh')) {
+      setTimeout(() => saveSession({ access_token: 'tab-access', refresh_token: 'tab-refresh' }), 25);
+      return new Response('{}', { status: 401 });
+    }
+    return (init?.headers as Record<string,string>).Authorization === 'Bearer tab-access' ? new Response('{"ok":true}', { status: 200 }) : new Response('{}', { status: 401 });
+  };
+  await assert.doesNotReject(get('/secure'));
+  assert.equal(storedAccessToken(), 'tab-access');
+  assert.equal(storedRefreshToken(), 'tab-refresh');
+});

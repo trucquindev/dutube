@@ -10,7 +10,7 @@ import { Play, MoreVertical } from 'lucide-react';
 export interface RelatedVideo {
   id: string;
   title: string;
-  thumbnail_url?: string;
+  thumbnail_url?: string | null;
   duration?: number;
   channel: {
     id: string;
