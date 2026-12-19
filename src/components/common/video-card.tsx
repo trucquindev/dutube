@@ -6,6 +6,10 @@ import { formatDistanceToNow, formatCompactNumber } from '@/lib/formatting';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { MoreVertical, Play } from 'lucide-react';
+import { useState } from 'react';
+import { AuthModal } from '@/components/auth/auth-modal';
+import { useAuthToken } from '@/modules/watch/components/watch-auth';
+import { useWatchLater } from '@/modules/watch-later/use-watch-later';
 
 export interface VideoCardProps {
   videoId: string;
@@ -31,6 +35,10 @@ export function VideoCard({
   duration,
 }: VideoCardProps) {
   const publishedAt = typeof createdAt === 'string' ? new Date(createdAt) : createdAt;
+  const { token } = useAuthToken();
+  const [menu, setMenu] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const watchLater = useWatchLater(videoId, token, menu);
 
   return (
     <article>
@@ -78,10 +86,11 @@ export function VideoCard({
                 {views === undefined ? '' : `${formatCompactNumber(Number(views))} views • `}{formatDistanceToNow(publishedAt)}
               </p>
             </div>
-            <MoreVertical className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <div className="relative shrink-0"><button aria-label={`More actions for ${title}`} aria-expanded={menu} onClick={() => setMenu(!menu)} className="rounded-full p-1 text-muted-foreground hover:bg-muted"><MoreVertical className="h-4 w-4" /></button>{menu && <div className="absolute right-0 top-7 z-20 w-48 rounded-lg border bg-card p-1 shadow-lg"><button onClick={() => { setMenu(false); if (token) watchLater.toggle(); else setAuthOpen(true); }} disabled={watchLater.pending} className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-muted disabled:opacity-40">{watchLater.saved ? 'Remove from Watch later' : 'Save to Watch later'}</button>{watchLater.error && <p className="px-3 py-1 text-xs text-red-500">{watchLater.error}</p>}</div>}</div>
           </div>
         </div>
       </Card>
+      <AuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
     </article>
   );
 }

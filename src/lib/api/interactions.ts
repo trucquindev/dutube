@@ -7,6 +7,8 @@ export interface CommentPage { items: Comment[]; page: number; limit: number; to
 export interface CommentReaction { id: string; commentId: string; type: 'LIKE'; createdAt: string; }
 export interface WatchHistoryItem { id: string; videoId: string; watchDuration: number; progress: number; lastWatchAt: string; createdAt: string; updatedAt: string; }
 export interface WatchHistoryPage { items: WatchHistoryItem[]; page: number; limit: number; total: number; totalPages: number; }
+export interface WatchLaterItem { videoId: string; savedAt: string; }
+export interface WatchLaterPage { items: WatchLaterItem[]; page: number; limit: number; total: number; totalPages: number; }
 
 export const getCounters = (videoId: string) => get<Counters>(`/interactions/videos/${videoId}/counters`);
 export const getVideoReaction = (videoId: string, token: string) => get<{videoId:string;reaction:VideoReaction|null}>(`/interactions/videos/${videoId}/reaction`, token);
@@ -25,3 +27,7 @@ export const getWatchHistoryItem = (videoId: string, token: string) => get<Watch
 export const getWatchHistory = (token: string, page = 1, limit = 20) => get<WatchHistoryPage>(`/interactions/users/me/history${buildQueryString({ page, limit })}`, token);
 export const removeWatchHistory = (videoId: string, token: string) => del<{videoId:string;removed:boolean}>(`/interactions/users/me/history/${videoId}`, token);
 export const clearWatchHistory = (token: string) => del<{removed:number}>('/interactions/users/me/history', token);
+export const getWatchLater = (token: string, page = 1, limit = 20) => get<WatchLaterPage>(`/interactions/users/me/watch-later${buildQueryString({ page, limit })}`, token);
+export const getWatchLaterStatus = (videoId: string, token: string) => get<{videoId:string;saved:boolean}>(`/interactions/users/me/watch-later/${videoId}`, token);
+export const addWatchLater = (videoId: string, token: string) => post<{videoId:string;saved:boolean}>(`/interactions/users/me/watch-later/${videoId}`, undefined, token);
+export const removeWatchLater = (videoId: string, token: string) => del<{videoId:string;removed:boolean}>(`/interactions/users/me/watch-later/${videoId}`, token);
