@@ -6,6 +6,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryOptions, UseMutationOptions } from '@tanstack/react-query';
 import * as api from '@/lib/api';
+import { syncSubscriptionCache } from './subscription-cache';
 import type {
   Category,
   CategoriesListResponse,
@@ -522,12 +523,7 @@ export function useSubscribeChannel(
 
   return useMutation({
     mutationFn: ({ channelId, token }) => api.subscribeChannel(channelId, token),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.subscriptions.status(variables.channelId),
-      });
-      queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions.myList() });
-    },
+    onSuccess: result => { void syncSubscriptionCache(queryClient, result); },
     ...options,
   });
 }
@@ -539,12 +535,7 @@ export function useUnsubscribeChannel(
 
   return useMutation({
     mutationFn: ({ channelId, token }) => api.unsubscribeChannel(channelId, token),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({
-        queryKey: queryKeys.subscriptions.status(variables.channelId),
-      });
-      queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions.myList() });
-    },
+    onSuccess: result => { void syncSubscriptionCache(queryClient, result); },
     ...options,
   });
 }

@@ -48,6 +48,7 @@ interface RequestOptions {
   guestSessionToken?: string;
   timeout?: number;
   retry?: boolean;
+  keepalive?: boolean;
 }
 
 function refreshAccessToken(): Promise<string | null> {
@@ -98,6 +99,7 @@ async function request<T>(
     guestSessionToken,
     timeout = 30000,
     retry = true,
+    keepalive = false,
   } = options;
 
   const url = `${API_BASE_URL}${endpoint}`;
@@ -133,6 +135,7 @@ async function request<T>(
       body: body ? JSON.stringify(body) : undefined,
       signal: controller.signal,
       credentials: credentialsMode,
+      ...(keepalive ? { keepalive: true } : {}),
     });
 
     clearTimeout(timeoutId);
@@ -235,12 +238,14 @@ export async function post<T>(
 export async function patch<T>(
   endpoint: string,
   body?: unknown,
-  token?: string
+  token?: string,
+  keepalive = false
 ): Promise<T> {
   return request<T>(endpoint, {
     method: 'PATCH',
     body,
     token,
+    keepalive,
   });
 }
 

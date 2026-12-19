@@ -7,6 +7,7 @@ import { Bell, ChevronDown, ChevronUp, Share2, ThumbsDown, ThumbsUp } from 'luci
 import type { Video } from '@/lib/api';
 import { useChannel } from '@/lib/api/hooks';
 import { getSubscriptionStatus, subscribeChannel, unsubscribeChannel } from '@/lib/api/subscriptions';
+import { syncSubscriptionCache } from '@/lib/api/subscription-cache';
 import { getCounters, getVideoReaction, removeVideoReaction, setVideoReaction } from '@/lib/api/interactions';
 import { formatCompactNumber } from '@/lib/formatting';
 import { useAuthToken } from './watch-auth';
@@ -21,7 +22,7 @@ export function VideoInfo({ video }: { video: Video; onChannelClick?: (channelId
   const reaction = useQuery({ queryKey: ['video-reaction', video.id, token], queryFn: () => getVideoReaction(video.id, token!), enabled: Boolean(token), retry: false });
   const subscription = useQuery({ queryKey: ['watch-subscription', video.channel_id, token], queryFn: () => getSubscriptionStatus(video.channel_id, token!), enabled: Boolean(token), retry: false });
   const react = useMutation({ mutationFn: (type: 'LIKE'|'DISLIKE'): Promise<unknown> => reaction.data?.reaction?.type === type ? removeVideoReaction(video.id, token!) : setVideoReaction(video.id, type, token!), onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['video-reaction', video.id] }); void queryClient.invalidateQueries({ queryKey: ['watch-counters', video.id] }); } });
-  const subscribe = useMutation({ mutationFn: () => subscription.data?.subscribed ? unsubscribeChannel(video.channel_id, token!) : subscribeChannel(video.channel_id, token!), onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['watch-subscription', video.channel_id] }); void queryClient.invalidateQueries({ queryKey: ['channels', 'detail', video.channel_id] }); } });
+  const subscribe = useMutation({ mutationFn: () => subscription.data?.subscribed ? unsubscribeChannel(video.channel_id, token!) : subscribeChannel(video.channel_id, token!), onSuccess: result => { void syncSubscriptionCache(queryClient, result); } });
   const own = channel.data?.owner_id === user?.id;
   const views = counters.data?.viewCount;
   const share = async () => {
