@@ -3,6 +3,7 @@
  */
 
 import { ApiError, get, post, patch, del, buildQueryString } from './client';
+import { putPublicImage } from './public-image';
 
 export interface Video {
   id: string;
@@ -234,14 +235,7 @@ export async function completeVideoThumbnail(videoId: string, key: string, mimeT
 }
 
 export async function putVideoThumbnail(upload: ThumbnailUpload, file: File): Promise<void> {
-  let response: Response;
-  try {
-    response = await fetch(upload.uploadUrl, { method: upload.method, headers: upload.headers, body: file, credentials: 'omit' });
-  } catch (error) {
-    if (error instanceof TypeError) throw new ApiError(0, 'THUMBNAIL_CORS_ERROR', 'Could not reach R2 from the browser. Check that the R2 bucket CORS policy allows this frontend origin and PUT requests.');
-    throw error;
-  }
-  if (!response.ok) throw new ApiError(response.status, 'THUMBNAIL_UPLOAD_FAILED', response.status === 403 ? 'R2 refused the thumbnail upload (403). Check the bucket CORS policy and R2 object-write permissions.' : `Thumbnail upload failed (${response.status}). Please try again.`);
+  return putPublicImage(upload, file, 'thumbnail');
 }
 
 /**

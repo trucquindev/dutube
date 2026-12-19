@@ -1,60 +1,11 @@
+/* eslint-disable @next/next/no-img-element */
 'use client';
 
-import React from 'react';
-import { VideoCard } from '@/components/common/video-card';
-import { VideoGridSkeleton } from '@/components/common/loading-skeleton';
-import { EmptyState } from '@/components/common/empty-state';
+import Link from 'next/link';
+import { Play } from 'lucide-react';
+import type { ChannelVideo } from '@/lib/api';
+import { formatCompactNumber, formatDistanceToNow, formatDuration } from '@/lib/formatting';
 
-interface ChannelVideosProps {
-  videos: Array<{
-    id: string;
-    channel_id: string;
-    title: string;
-    description?: string;
-    thumbnail_url?: string;
-    duration_seconds?: number;
-    view_count: number;
-    created_at: string;
-    channel?: {
-      name: string;
-      avatar_url?: string;
-    };
-  }>;
-  loading?: boolean;
-  error?: string | null;
-}
-
-export function ChannelVideos({ videos, loading, error }: ChannelVideosProps) {
-  if (loading) {
-    return <VideoGridSkeleton count={8} />;
-  }
-
-  if (error) {
-    return (
-      <div className="rounded-lg bg-red-50 dark:bg-red-900/10 border border-red-200 dark:border-red-800 p-4">
-        <p className="text-red-800 dark:text-red-200">Lỗi: {error}</p>
-      </div>
-    );
-  }
-
-  if (!videos || videos.length === 0) {
-    return <EmptyState title="Chưa có video" description="Channel này chưa có video nào" />;
-  }
-
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
-      {videos.map((video) => (
-        <VideoCard
-          key={video.id}
-          videoId={video.id}
-          thumbnail={video.thumbnail_url}
-          title={video.title}
-          channelName={video.channel?.name || 'Unknown'}
-          channelAvatar={video.channel?.avatar_url}
-          views={video.view_count}
-          createdAt={video.created_at}
-        />
-      ))}
-    </div>
-  );
+export function ChannelVideos({ videos, views }: { videos: ChannelVideo[]; views: Record<string, string> }) {
+  return <div className="grid grid-cols-1 gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{videos.map(video => <article key={video.id}><Link href={`/watch/${video.id}`} className="relative block aspect-video overflow-hidden rounded-xl bg-muted">{video.thumbnailUrl ? <img src={video.thumbnailUrl} alt={video.title} loading="lazy" className="h-full w-full object-cover transition-transform hover:scale-105" /> : <div className="flex h-full items-center justify-center"><Play className="h-10 w-10 text-muted-foreground" /></div>}{video.durationSeconds ? <span className="absolute bottom-2 right-2 rounded bg-black/80 px-1.5 py-0.5 text-xs font-semibold text-white">{formatDuration(video.durationSeconds)}</span> : null}</Link><Link href={`/watch/${video.id}`} className="mt-2 block line-clamp-2 text-sm font-semibold hover:underline">{video.title}</Link><p className="mt-1 text-xs text-muted-foreground">{views[video.id] !== undefined ? `${formatCompactNumber(Number(views[video.id]))} views · ` : ''}{formatDistanceToNow(video.publishedAt ?? video.createdAt)}</p></article>)}</div>;
 }

@@ -1,107 +1,24 @@
+/* eslint-disable @next/next/no-img-element */
 'use client';
 
-import React, { useState } from 'react';
-import Image from 'next/image';
-import { Bell, Share2, MoreVertical } from 'lucide-react';
+import { useState } from 'react';
+import Link from 'next/link';
+import { Bell, Check, Pencil, Share2 } from 'lucide-react';
+import type { Channel } from '@/lib/api';
+import { formatCompactNumber } from '@/lib/formatting';
 
-interface ChannelHeaderProps {
-  channel: {
-    id: string;
-    name: string;
-    description?: string;
-    banner_url?: string;
-    subscriber_count: number;
+export function ChannelHeader({ channel, own, subscribed, loading, onSubscribe, onEdit }: { channel: Channel; own: boolean; subscribed: boolean; loading: boolean; onSubscribe: () => void; onEdit: () => void }) {
+  const [message, setMessage] = useState('');
+  const [expanded, setExpanded] = useState(false);
+  const share = async () => {
+    try { await navigator.clipboard.writeText(window.location.href); setMessage('Link copied'); }
+    catch { setMessage('Copy the address from your browser to share.'); }
   };
-  isOwnChannel?: boolean;
-  isSubscribed?: boolean;
-  onSubscribe?: () => void;
-  onSubscribeLoading?: boolean;
-}
-
-export function ChannelHeader({
-  channel,
-  isOwnChannel = false,
-  isSubscribed = false,
-  onSubscribe,
-  onSubscribeLoading = false,
-}: ChannelHeaderProps) {
-  const [showMenu, setShowMenu] = useState(false);
-
-  return (
-    <div className="mb-8">
-      {/* Banner */}
-      {channel.banner_url ? (
-        <div className="relative w-full h-48 sm:h-60 bg-gray-300 dark:bg-gray-800 rounded-lg overflow-hidden mb-6">
-          <Image
-            src={channel.banner_url}
-            alt={channel.name}
-            fill
-            className="object-cover"
-            priority
-          />
-        </div>
-      ) : (
-        <div className="w-full h-48 sm:h-60 bg-gradient-to-r from-red-500 to-red-600 rounded-lg mb-6" />
-      )}
-
-      {/* Channel info */}
-      <div className="flex flex-col sm:flex-row gap-6 items-start sm:items-center justify-between">
-        <div className="flex-1">
-          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-2">
-            {channel.name}
-          </h1>
-          <p className="text-gray-600 dark:text-gray-400 mb-2">
-            {channel.subscriber_count.toLocaleString('vi-VN')} người đăng ký
-          </p>
-          {channel.description && (
-            <p className="text-gray-700 dark:text-gray-300 max-w-2xl line-clamp-2">
-              {channel.description}
-            </p>
-          )}
-        </div>
-
-        {/* Actions */}
-        {!isOwnChannel && (
-          <div className="flex gap-2 w-full sm:w-auto">
-            <button
-              onClick={onSubscribe}
-              disabled={onSubscribeLoading}
-              className={`flex-1 sm:flex-none px-6 py-2 rounded-lg font-medium transition-colors flex items-center justify-center gap-2 ${
-                isSubscribed
-                  ? 'bg-gray-200 dark:bg-gray-800 text-gray-900 dark:text-white hover:bg-gray-300 dark:hover:bg-gray-700'
-                  : 'bg-red-500 text-white hover:bg-red-600'
-              }`}
-            >
-              <Bell size={18} />
-              {isSubscribed ? 'Đã đăng ký' : 'Đăng ký'}
-            </button>
-
-            <button
-              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-400 transition-colors"
-              title="Chia sẻ channel"
-            >
-              <Share2 size={20} />
-            </button>
-
-            <div className="relative">
-              <button
-                onClick={() => setShowMenu(!showMenu)}
-                className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-400 transition-colors"
-              >
-                <MoreVertical size={20} />
-              </button>
-
-              {showMenu && (
-                <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-900 rounded-lg shadow-lg border border-gray-200 dark:border-gray-800 py-2 z-10">
-                  <button className="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-900 dark:text-white text-sm">
-                    Báo cáo channel
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+  return <div>
+    {channel.banner_url && <div className="relative mb-6 aspect-[6/1] min-h-28 overflow-hidden rounded-xl bg-muted sm:aspect-[7/1]"><img src={channel.banner_url} alt={`${channel.name} banner`} className="h-full w-full object-cover" /></div>}
+    <div className="flex flex-col gap-5 py-4 sm:flex-row sm:items-center sm:gap-6 sm:py-6">
+      <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full bg-red-600 text-4xl font-semibold text-white sm:h-36 sm:w-36 sm:text-5xl">{channel.name.slice(0, 1).toUpperCase()}</div>
+      <div className="min-w-0 flex-1"><h1 className="break-words text-3xl font-bold sm:text-4xl">{channel.name}</h1><p className="mt-2 text-sm text-muted-foreground">@{channel.slug} · {formatCompactNumber(channel.subscriber_count)} subscribers</p>{channel.description && <div className="mt-2 max-w-2xl"><p className={`whitespace-pre-wrap text-sm text-muted-foreground ${expanded ? '' : 'line-clamp-2'}`}>{channel.description}</p><button onClick={() => setExpanded(!expanded)} className="mt-1 text-sm font-medium hover:underline">{expanded ? 'Show less' : 'More'}</button></div>}<div className="mt-4 flex flex-wrap items-center gap-2">{own ? <><button onClick={onEdit} className="flex items-center gap-2 rounded-full bg-foreground px-5 py-2 text-sm font-medium text-background"><Pencil className="h-4 w-4" />Edit channel</button><Link href="/studio" className="rounded-full bg-muted px-4 py-2 text-sm font-medium hover:bg-muted/70">Studio</Link></> : <button onClick={onSubscribe} disabled={loading} className={`flex items-center gap-2 rounded-full px-5 py-2 text-sm font-medium disabled:opacity-50 ${subscribed ? 'bg-muted hover:bg-muted/70' : 'bg-foreground text-background hover:opacity-80'}`}>{subscribed ? <Bell className="h-4 w-4" /> : null}{subscribed ? 'Subscribed' : 'Subscribe'}</button>}<button onClick={() => void share()} className="flex items-center gap-2 rounded-full bg-muted px-4 py-2 text-sm font-medium hover:bg-muted/70"><Share2 className="h-4 w-4" />Share</button>{message && <span role="status" className="flex items-center gap-1 text-xs text-muted-foreground"><Check className="h-3 w-3" />{message}</span>}</div></div>
     </div>
-  );
+  </div>;
 }

@@ -3,12 +3,13 @@
  */
 
 import { get, post, patch, del, buildQueryString } from './client';
+import type { ChannelVideo } from './channels';
 
 export interface Playlist {
   id: string;
   channel_id: string;
   name: string;
-  description?: string;
+  description?: string | null;
   visibility: 'public' | 'unlisted' | 'private';
   created_at: string;
   updated_at: string;
@@ -22,9 +23,9 @@ export interface PlaylistsListResponse {
 }
 
 export interface PlaylistVideosResponse {
-  items: Record<string, unknown>[];
-  page: number;
-  limit: number;
+  items: ChannelVideo[];
+  page?: number;
+  limit?: number;
   total: number;
 }
 
