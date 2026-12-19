@@ -5,6 +5,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { useRouter } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 import { ApiError, getChannelPlaylists, getChannelVideos, getSubscriptionStatus, getVideoCounters, subscribeChannel, unsubscribeChannel } from '@/lib/api';
+import { syncSubscriptionCache } from '@/lib/api/subscription-cache';
 import { AuthModal } from '@/components/auth/auth-modal';
 import { ErrorState } from '@/components/common/error-state';
 import { VideoGridSkeleton } from '@/components/common/loading-skeleton';
@@ -39,7 +40,7 @@ export function ChannelPage({ channelId }: { channelId: string }) {
   const playlists = useQuery({ queryKey: ['channel-playlists', id], queryFn: () => getChannelPlaylists(id!), enabled: Boolean(id && tab === 'playlists'), retry: false });
   const counters = useQueries({ queries: (videos.data?.items ?? []).map(video => ({ queryKey: ['channel-video-counter', video.id], queryFn: () => getVideoCounters(video.id), retry: false, staleTime: 60000 })) });
   const views = Object.fromEntries((videos.data?.items ?? []).flatMap((video, index) => counters[index]?.data ? [[video.id, counters[index].data!.viewCount]] : []));
-  const subscribe = useMutation({ mutationFn: () => subscription.data?.subscribed ? unsubscribeChannel(id!, token!) : subscribeChannel(id!, token!), onSuccess: result => { queryClient.setQueryData(['channel-subscription', id, token], result); queryClient.setQueryData(['public-channel', channelId], channel.data ? { ...channel.data, subscriber_count: result.subscriberCount } : channel.data); } });
+  const subscribe = useMutation({ mutationFn: () => subscription.data?.subscribed ? unsubscribeChannel(id!, token!) : subscribeChannel(id!, token!), onSuccess: result => { void syncSubscriptionCache(queryClient, result); queryClient.setQueryData(['public-channel', channelId], channel.data ? { ...channel.data, subscriber_count: result.subscriberCount } : channel.data); } });
   const lastPage = channelLastPage(videos.data?.total ?? 0, 12);
   useEffect(() => { if (videos.data && page > lastPage) setPage(lastPage); }, [videos.data, page, lastPage]);
 

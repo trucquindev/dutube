@@ -1,26 +1,34 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRelatedVideos, useVideo, useVideoPlayback } from '@/lib/api/hooks';
 import { VideoPlayer, VideoInfo, AskAiButton, AiChatModal, RelatedVideos } from '@/modules/watch/components';
 import { Comments } from '../components/comments';
 import { useAuthToken } from '../components/watch-auth';
 import { getChannel } from '@/lib/api/channels';
-import { getCounters, recordWatch } from '@/lib/api/interactions';
+import { getCounters, getWatchHistoryItem, recordWatch } from '@/lib/api/interactions';
 import { VideoGridSkeleton } from '@/components/common/loading-skeleton';
 import { ErrorState } from '@/components/common/error-state';
+import { shouldSaveWatchProgress, watchResumePosition } from '../components/watch-progress';
 
 interface WatchViewProps {
   videoId: string;
+  initialTime?: number;
 }
 
-export function WatchView({ videoId }: WatchViewProps) {
+export function WatchView({ videoId, initialTime }: WatchViewProps) {
+  const queryClient = useQueryClient();
   const [isChatModalOpen, setIsChatModalOpen] = useState(false);
   const playerRef = useRef<HTMLVideoElement>(null);
   const { token } = useAuthToken();
   const lastSent = useRef(0);
-  const hasSent = useRef(false);
+  const lastSentAt = useRef(0);
+  const interacted = useRef(false);
+  const [historyError, setHistoryError] = useState('');
+  const history = useQuery({ queryKey: ['watch-history', videoId, token], queryFn: () => getWatchHistoryItem(videoId, token!), enabled: Boolean(token), retry: false, staleTime: 0 });
+  const resume = watchResumePosition(history.data, initialTime);
+  const resumeReady = !token || initialTime !== undefined || !history.isPending;
   
   const { data: video, isLoading, error } = useVideo(videoId);
   const {
@@ -35,21 +43,41 @@ export function WatchView({ videoId }: WatchViewProps) {
   const relatedCounters = useQueries({ queries: (related.data?.items ?? []).map(video => ({ queryKey: ['watch-related-count', video.id], queryFn: () => getCounters(video.id), staleTime: 60000, retry: false })) });
 
   useEffect(() => {
-    if (!token) return;
+    lastSent.current = 0;
+    lastSentAt.current = 0;
+    interacted.current = false;
+    setHistoryError('');
+  }, [videoId, token]);
+
+  useEffect(() => {
+    if (!token || !resumeReady) return;
     const player = playerRef.current;
     if (!player) return;
-    const send = () => {
+    const send = (force = false, keepalive = false) => {
       if (!Number.isFinite(player.duration) || player.duration <= 0) return;
-      if (hasSent.current && Math.abs(player.currentTime - lastSent.current) < 10 && !player.paused) return;
-      hasSent.current = true;
+      if (player.currentTime === 0 && !interacted.current) return;
+      if (player.currentTime === 0 && resume && !force) return;
+      if (!shouldSaveWatchProgress(player.currentTime, lastSent.current, lastSentAt.current, Date.now(), force)) return;
       lastSent.current = player.currentTime;
-      void recordWatch(videoId, Math.floor(player.currentTime), Math.min(1, Math.max(0, player.currentTime / player.duration)), token).catch(() => undefined);
+      lastSentAt.current = Date.now();
+      void recordWatch(videoId, Math.floor(player.currentTime), Math.min(1, Math.max(0, player.currentTime / player.duration)), token, keepalive).then(() => { setHistoryError(''); void queryClient.invalidateQueries({ queryKey: ['history'] }); }).catch(() => setHistoryError('Could not save watch progress. It will retry as you continue watching.'));
     };
-    player.addEventListener('timeupdate', send);
-    player.addEventListener('pause', send);
-    player.addEventListener('ended', send);
-    return () => { player.removeEventListener('timeupdate', send); player.removeEventListener('pause', send); player.removeEventListener('ended', send); };
-  }, [videoId, token, playback?.playbackUrl, isLoading]);
+    const update = () => send();
+    const pause = () => send(true);
+    const ended = () => send(true);
+    const leave = () => send(true, true);
+    const visibility = () => { if (document.hidden) leave(); };
+    const play = () => { interacted.current = true; };
+    const seeked = () => { interacted.current = true; send(true); };
+    player.addEventListener('timeupdate', update);
+    player.addEventListener('pause', pause);
+    player.addEventListener('ended', ended);
+    player.addEventListener('seeked', seeked);
+    player.addEventListener('play', play);
+    window.addEventListener('pagehide', leave);
+    document.addEventListener('visibilitychange', visibility);
+    return () => { player.removeEventListener('timeupdate', update); player.removeEventListener('pause', pause); player.removeEventListener('ended', ended); player.removeEventListener('seeked', seeked); player.removeEventListener('play', play); window.removeEventListener('pagehide', leave); document.removeEventListener('visibilitychange', visibility); };
+  }, [videoId, token, playback?.playbackUrl, isLoading, queryClient, resumeReady, resume]);
 
   if (isLoading) {
     return (
@@ -89,11 +117,14 @@ export function WatchView({ videoId }: WatchViewProps) {
               ref={playerRef}
               playbackUrl={playback?.playbackUrl}
               duration={videoMetadata.duration}
-              isLoading={isPlaybackLoading}
+              initialTime={resume}
+              isLoading={isPlaybackLoading || !resumeReady}
               hasError={isPlaybackError}
               onRetry={() => void refetchPlayback()}
               onTimeUpdate={() => undefined}
             />
+            {historyError && <p role="alert" className="text-xs text-red-500">{historyError}</p>}
+            {history.isError && <p role="alert" className="text-xs text-red-500">Could not load your saved position. You can still watch from the beginning.</p>}
 
             {/* Video info */}
             <VideoInfo video={video} />

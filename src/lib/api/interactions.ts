@@ -5,6 +5,8 @@ export interface VideoReaction { id: string; videoId: string; type: 'LIKE' | 'DI
 export interface Comment { id: string; userId: string; videoId: string; parentId: string | null; content: string | null; status: 'VISIBLE' | 'HIDDEN' | 'DELETED'; likeCount: string; createdAt: string; updatedAt: string; user: { id: string; username: string; avatarUrl: string | null } | null; }
 export interface CommentPage { items: Comment[]; page: number; limit: number; total: number; totalPages: number; }
 export interface CommentReaction { id: string; commentId: string; type: 'LIKE'; createdAt: string; }
+export interface WatchHistoryItem { id: string; videoId: string; watchDuration: number; progress: number; lastWatchAt: string; createdAt: string; updatedAt: string; }
+export interface WatchHistoryPage { items: WatchHistoryItem[]; page: number; limit: number; total: number; totalPages: number; }
 
 export const getCounters = (videoId: string) => get<Counters>(`/interactions/videos/${videoId}/counters`);
 export const getVideoReaction = (videoId: string, token: string) => get<{videoId:string;reaction:VideoReaction|null}>(`/interactions/videos/${videoId}/reaction`, token);
@@ -18,4 +20,8 @@ export const deleteComment = (commentId: string, token: string) => del<{id:strin
 export const getCommentReaction = (commentId: string, token: string) => get<{commentId:string;reaction:CommentReaction|null}>(`/interactions/comments/${commentId}/reaction`, token);
 export const likeComment = (commentId: string, token: string) => post<CommentReaction>(`/interactions/comments/${commentId}/reaction`, undefined, token);
 export const unlikeComment = (commentId: string, token: string) => del<{commentId:string;removed:boolean}>(`/interactions/comments/${commentId}/reaction`, token);
-export const recordWatch = (videoId: string, watchDuration: number, progress: number, token: string) => patch(`/interactions/videos/${videoId}/watch-progress`, { watchDuration, progress }, token);
+export const recordWatch = (videoId: string, watchDuration: number, progress: number, token: string, keepalive = false) => patch(`/interactions/videos/${videoId}/watch-progress`, { watchDuration, progress }, token, keepalive);
+export const getWatchHistoryItem = (videoId: string, token: string) => get<WatchHistoryItem | null>(`/interactions/users/me/history/${videoId}`, token);
+export const getWatchHistory = (token: string, page = 1, limit = 20) => get<WatchHistoryPage>(`/interactions/users/me/history${buildQueryString({ page, limit })}`, token);
+export const removeWatchHistory = (videoId: string, token: string) => del<{videoId:string;removed:boolean}>(`/interactions/users/me/history/${videoId}`, token);
+export const clearWatchHistory = (token: string) => del<{removed:number}>('/interactions/users/me/history', token);

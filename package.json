@@ -13,7 +13,9 @@
     "test:studio": "tsx --test src/modules/studio/dashboard-data.test.ts src/modules/studio/content-data.test.ts src/modules/studio/edit-data.test.ts src/modules/studio/upload-data.test.ts",
     "test:channel": "tsx --test src/modules/channel/channel-data.test.ts",
     "test:search": "tsx --test src/modules/search/search-data.test.ts",
-    "test:subscriptions": "tsx --test src/modules/subscriptions/subscriptions-data.test.ts"
+    "test:subscriptions": "tsx --test src/modules/subscriptions/subscriptions-data.test.ts",
+    "test:history": "tsx --test src/modules/history/history-data.test.ts",
+    "test:watch": "tsx --test src/modules/watch/components/watch-progress.test.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.32.0",

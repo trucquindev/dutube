@@ -6,6 +6,7 @@ import { Play, Pause, Volume2, VolumeX, Maximize } from 'lucide-react';
 interface VideoPlayerProps {
   playbackUrl?: string;
   duration?: number;
+  initialTime?: number;
   isLoading?: boolean;
   hasError?: boolean;
   onRetry?: () => void;
@@ -17,6 +18,7 @@ export const VideoPlayer = forwardRef<HTMLVideoElement, VideoPlayerProps>(
     {
       playbackUrl,
       duration = 0,
+      initialTime = 0,
       isLoading = false,
       hasError = false,
       onRetry,
@@ -42,11 +44,20 @@ export const VideoPlayer = forwardRef<HTMLVideoElement, VideoPlayerProps>(
     const [showControls, setShowControls] = useState(true);
     const [mediaError, setMediaError] = useState(false);
     const [videoDuration, setVideoDuration] = useState(0);
+    const appliedInitialTime = useRef(false);
 
     useEffect(() => {
       setMediaError(false);
       setCurrentTime(0);
-    }, [playbackUrl]);
+      appliedInitialTime.current = false;
+      const el = forwardedRef && typeof forwardedRef === 'object' ? forwardedRef.current : internalRef.current;
+      if (el && el.readyState >= 1 && el.duration > 0 && initialTime > 0) {
+        const position = Math.min(initialTime, el.duration);
+        el.currentTime = position;
+        setCurrentTime(position);
+        appliedInitialTime.current = true;
+      }
+    }, [playbackUrl, initialTime, forwardedRef]);
 
     useEffect(() => {
       if (duration > 0) {
@@ -134,6 +145,12 @@ export const VideoPlayer = forwardRef<HTMLVideoElement, VideoPlayerProps>(
       const el = getVideoElement();
       if (el && el.duration) {
         setVideoDuration(el.duration);
+        if (initialTime > 0 && !appliedInitialTime.current) {
+          const position = Math.min(initialTime, el.duration);
+          el.currentTime = position;
+          setCurrentTime(position);
+          appliedInitialTime.current = true;
+        }
       }
     };
 
