@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { LogOut, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
@@ -91,6 +92,7 @@ export function UserMenu() {
             </div>
 
             {/* Menu items */}
+            <Link href="/profile" onClick={() => setShowDropdown(false)} className="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-900 dark:text-white text-sm flex items-center gap-2 transition-colors"><User size={16} />Profile & settings</Link>
             <button
               onClick={() => {
                 window.location.href = '/studio';

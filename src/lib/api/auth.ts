@@ -4,16 +4,17 @@
  * Các endpoint này chỉ cho refresh token và lấy current user info từ backend
  */
 
-import { post, get, buildQueryString } from './client';
+import { post, get, patch, buildQueryString } from './client';
 import { saveSession } from './session';
+import { putPublicImage, type PublicImageUpload } from './public-image';
 
 export interface User {
   id: string;
   email: string;
   username: string;
-  full_name?: string;
-  avatar_url?: string;
-  bio?: string;
+  full_name?: string | null;
+  avatar_url?: string | null;
+  bio?: string | null;
   role: 'user' | 'admin';
   status: 'active' | 'suspended' | 'deleted';
   created_at: string;
@@ -82,6 +83,13 @@ export async function refreshToken(refreshToken: string): Promise<AuthResponse> 
 export async function getMe(token: string): Promise<MeResponse> {
   return get<MeResponse>(`/auth/me`, token);
 }
+
+export interface ProfilePayload { username?: string; full_name?: string | null; bio?: string | null; avatar_url?: string | null; }
+export interface AvatarUpload extends PublicImageUpload { avatarUrl: string; }
+export const updateProfile = (payload: ProfilePayload, token: string) => patch<MeResponse>('/users/user/me', payload, token);
+export const initAvatar = (mimeType: string, fileSize: number, token: string) => post<AvatarUpload>('/users/me/avatar/upload', { mimeType, fileSize }, token);
+export const completeAvatar = (key: string, mimeType: string, fileSize: number, token: string) => post<MeResponse>('/users/me/avatar/complete', { key, mimeType, fileSize }, token);
+export const putAvatar = (upload: AvatarUpload, file: File) => putPublicImage(upload, file, 'avatar');
 
 /**
  * Lấy thông tin user theo ID
