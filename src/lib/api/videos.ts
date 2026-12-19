@@ -45,6 +45,7 @@ export interface MyVideoQuery {
   page?: number;
   limit?: number;
   search?: string;
+  channelId?: string;
   status?: string;
   moderationStatus?: string;
   processingStatus?: string;
@@ -206,6 +207,7 @@ export async function getMyVideos(token: string, query?: MyVideoQuery): Promise<
     page: query?.page || 1,
     limit: query?.limit || 20,
     search: query?.search,
+    channelId: query?.channelId,
     status: query?.status,
     moderationStatus: query?.moderationStatus,
     processingStatus: query?.processingStatus,

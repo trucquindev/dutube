@@ -15,7 +15,8 @@
     "test:search": "tsx --test src/modules/search/search-data.test.ts",
     "test:subscriptions": "tsx --test src/modules/subscriptions/subscriptions-data.test.ts",
     "test:history": "tsx --test src/modules/history/history-data.test.ts",
-    "test:watch": "tsx --test src/modules/watch/components/watch-progress.test.ts"
+    "test:watch": "tsx --test src/modules/watch/components/watch-progress.test.ts",
+    "test:playlists": "tsx --test src/modules/playlists/playlists-data.test.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.32.0",
