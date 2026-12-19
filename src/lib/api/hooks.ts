@@ -404,7 +404,7 @@ export function useChannelVideos(
     limit?: number;
     search?: string;
   },
-  queryOptions?: UseQueryOptions<Record<string, unknown>>
+  queryOptions?: UseQueryOptions<api.ChannelVideosResponse>
 ) {
   return useQuery({
     queryKey: queryKeys.channels.videos(channelId, options?.page, options?.limit),
@@ -421,7 +421,7 @@ export function useChannelPlaylists(
     page?: number;
     limit?: number;
   },
-  queryOptions?: UseQueryOptions<Record<string, unknown>>
+  queryOptions?: UseQueryOptions<Playlist[]>
 ) {
   return useQuery({
     queryKey: queryKeys.channels.playlists(channelId, options?.page, options?.limit),

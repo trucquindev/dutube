@@ -35,7 +35,7 @@ function DashboardSkeleton() {
   return <div aria-label="Loading dashboard" className="space-y-5"><div className="h-8 w-52 animate-pulse rounded bg-muted" /><div className="grid gap-4 md:grid-cols-3">{[1, 2, 3].map(item => <div key={item} className="h-28 animate-pulse rounded-xl bg-muted" />)}</div><div className="h-64 animate-pulse rounded-xl bg-muted" /></div>;
 }
 
-function ChannelForm({ token }: { token: string }) {
+export function ChannelForm({ token }: { token: string }) {
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [open, setOpen] = useState(false);
@@ -85,7 +85,7 @@ export function StudioDashboard() {
             {recent.length ? <div className="space-y-4">{recent.map(video => <div key={video.id} className="flex gap-4 border-t pt-4 first:border-t-0 first:pt-0"><div className="w-28 shrink-0 sm:w-40"><Thumbnail video={video} /></div><div className="min-w-0 flex-1"><Link href={`/studio/videos/${video.id}/edit`} className="line-clamp-2 text-sm font-semibold hover:underline">{video.title}</Link><p className="mt-1 text-xs text-muted-foreground">{formatDistanceToNow(video.created_at)} · {video.visibility}</p><p className="mt-2 text-xs">{videoState(video)}</p></div></div>)}</div> : <div className="py-10 text-center"><Film className="mx-auto h-10 w-10 text-muted-foreground" /><p className="mt-3 text-sm font-medium">No videos yet</p><p className="mt-1 text-xs text-muted-foreground">Videos you upload will appear here.</p></div>}
           </section>
           <div className="space-y-5"><section className={card}><div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-500/10"><Upload className="h-6 w-6 text-red-600" /></div><h2 className="text-lg font-semibold">Share your next video</h2><p className="mb-4 mt-2 text-sm text-muted-foreground">Upload a video and reach your audience.</p><Link href="/studio/upload" className="inline-flex items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"><Plus className="h-4 w-4" />Upload videos</Link></section>
-          <section className={card}><h2 className="text-lg font-semibold">Your channel</h2><p className="mt-3 truncate text-sm font-semibold">{channel.name}</p><p className="mt-1 text-xs text-muted-foreground">@{channel.slug}</p><Link href={`/channel/${channel.id}`} className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:underline">View channel<ArrowRight className="h-4 w-4" /></Link></section></div>
+          <section className={card}><h2 className="text-lg font-semibold">Your channel</h2><p className="mt-3 truncate text-sm font-semibold">{channel.name}</p><p className="mt-1 text-xs text-muted-foreground">@{channel.slug}</p><div className="mt-4 flex flex-wrap gap-4"><Link href={`/channel/${channel.id}`} className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:underline">View channel<ArrowRight className="h-4 w-4" /></Link><Link href={`/studio/channel?channelId=${channel.id}`} className="text-sm font-medium text-blue-600 hover:underline">Edit channel</Link></div></section></div>
         </div>
       </>}
     </>}

@@ -3,14 +3,16 @@
  */
 
 import { get, post, patch, del, buildQueryString } from './client';
+import type { Playlist } from './playlists';
+import { putPublicImage, type PublicImageUpload } from './public-image';
 
 export interface Channel {
   id: string;
   owner_id: string;
   name: string;
   slug: string;
-  description?: string;
-  banner_url?: string;
+  description?: string | null;
+  banner_url?: string | null;
   subscriber_count: number;
   created_at: string;
   updated_at: string;
@@ -24,6 +26,21 @@ export interface ChannelsListResponse {
   total: number;
 }
 
+export interface ChannelVideo {
+  id: string;
+  channelId: string;
+  title: string;
+  description: string | null;
+  thumbnailUrl: string | null;
+  durationSeconds: number | null;
+  visibility: string;
+  status: string;
+  publishedAt: string | null;
+  createdAt: string;
+}
+
+export interface ChannelVideosResponse { items: ChannelVideo[]; total: number; }
+
 export interface CreateChannelPayload {
   name: string;
   slug: string;
@@ -34,9 +51,15 @@ export interface CreateChannelPayload {
 export interface UpdateChannelPayload {
   name?: string;
   slug?: string;
-  description?: string;
-  bannerUrl?: string;
+  description?: string | null;
+  bannerUrl?: string | null;
 }
+
+export interface ChannelBannerUpload extends PublicImageUpload { bannerUrl: string; }
+
+export const initChannelBanner = (channelId: string, mimeType: string, fileSize: number, token: string) => post<ChannelBannerUpload>(`/channels/${channelId}/banner/upload`, { mimeType, fileSize }, token);
+export const completeChannelBanner = (channelId: string, key: string, mimeType: string, fileSize: number, token: string) => post<Channel>(`/channels/${channelId}/banner/complete`, { key, mimeType, fileSize }, token);
+export const putChannelBanner = (upload: ChannelBannerUpload, file: File) => putPublicImage(upload, file, 'banner');
 
 /**
  * Lấy danh sách channels công khai
@@ -91,14 +114,14 @@ export async function getChannelVideos(
     limit?: number;
     search?: string;
   }
-): Promise<Record<string, unknown>> {
+): Promise<ChannelVideosResponse> {
   const qs = buildQueryString({
     page: options?.page || 1,
     limit: options?.limit || 20,
     search: options?.search,
   });
 
-  return get<Record<string, unknown>>(`/channels/${channelId}/videos${qs}`);
+  return get<ChannelVideosResponse>(`/channels/${channelId}/videos${qs}`);
 }
 
 /**
@@ -111,13 +134,13 @@ export async function getChannelPlaylists(
     page?: number;
     limit?: number;
   }
-): Promise<Record<string, unknown>> {
+): Promise<Playlist[]> {
   const qs = buildQueryString({
     page: options?.page || 1,
     limit: options?.limit || 20,
   });
 
-  return get<Record<string, unknown>>(`/channels/${channelId}/playlists${qs}`);
+  return get<Playlist[]>(`/channels/${channelId}/playlists${qs}`);
 }
 
 /**
