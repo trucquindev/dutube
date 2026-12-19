@@ -3,6 +3,7 @@
  */
 
 import { get, post, del, buildQueryString } from './client';
+import type { ChannelVideo } from './channels';
 
 export interface SubscriptionStatus {
   channelId: string;
@@ -23,6 +24,11 @@ export interface SubscriptionsListResponse {
   limit: number;
   total: number;
 }
+
+export interface SubscriptionVideo extends ChannelVideo { channel: { id: string; name: string }; }
+export interface SubscriptionFeedResponse { items: SubscriptionVideo[]; page: number; limit: number; total: number; }
+
+export const getSubscriptionFeed = (token: string, options?: { page?: number; limit?: number; channelId?: string }) => get<SubscriptionFeedResponse>(`/users/me/subscriptions/videos${buildQueryString({ page: options?.page ?? 1, limit: options?.limit ?? 12, channelId: options?.channelId })}`, token);
 
 export interface Subscriber {
   subscriberId: string;
