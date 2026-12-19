@@ -39,18 +39,10 @@ export default function LoginPage() {
 
     try {
       setIsLoading(true);
-      const response = await login({
+      await login({
         email,
         password,
       });
-
-      // Store tokens
-      if (response.access_token) {
-        localStorage.setItem('access_token', response.access_token);
-      }
-      if (response.refresh_token) {
-        localStorage.setItem('refresh_token', response.refresh_token);
-      }
 
       setSuccess(true);
 

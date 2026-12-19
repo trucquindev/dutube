@@ -25,7 +25,7 @@ export function MobileNav() {
   const isActive = (href: string) => pathname === href;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 border-t border-border bg-card shadow-lg lg:hidden">
+    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background lg:hidden">
       <div className="flex items-center justify-around">
         {navItems.map((item) => {
           const Icon = item.icon;

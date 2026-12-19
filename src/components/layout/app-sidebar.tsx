@@ -1,138 +1,78 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import { ChevronDown, LucideIcon } from 'lucide-react';
-import {
-  Home,
-  Compass,
-  RadioTower,
-  History,
-  Library,
-  ThumbsUp,
-  Clock,
-  Sparkles,
-} from 'lucide-react';
+import { ChevronRight, Clapperboard, Clock, Compass, History, Home, ListVideo, RadioTower, ThumbsUp, UserCircle, type LucideIcon } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { storedAccessToken, subscribeAuth } from '@/lib/api/session';
 
-interface NavItem {
-  href?: string;
-  label?: string;
-  icon?: LucideIcon;
-  type?: string;
-  submenu?: Array<{ href: string; label: string }>;
+interface NavItem { href: string; label: string; icon: LucideIcon; }
+interface AppSidebarProps { isOpen: boolean; onNavigate?: () => void; }
+
+const primary: NavItem[] = [
+  { href: '/', label: 'Home', icon: Home },
+  { href: '/search', label: 'Explore', icon: Compass },
+  { href: '/subscriptions', label: 'Subscriptions', icon: RadioTower },
+];
+
+const personal: NavItem[] = [
+  { href: '/history', label: 'History', icon: History },
+  { href: '/playlists', label: 'Playlists', icon: ListVideo },
+  { href: '/watch-later', label: 'Watch later', icon: Clock },
+  { href: '/liked-videos', label: 'Liked videos', icon: ThumbsUp },
+];
+
+const compact: NavItem[] = [primary[0], primary[1], primary[2], personal[0], { href: '/studio', label: 'You', icon: UserCircle }];
+
+function NavLink({ item, active, collapsed = false, onNavigate }: { item: NavItem; active: boolean; collapsed?: boolean; onNavigate?: () => void }) {
+  const Icon = item.icon;
+  return (
+    <Link href={item.href} onClick={onNavigate} aria-current={active ? 'page' : undefined}
+      className={collapsed
+        ? 'flex h-[72px] w-full flex-col items-center justify-center gap-1 rounded-lg px-1 text-[10px] leading-3 hover:bg-muted'
+        : `flex h-10 w-full items-center gap-6 rounded-lg px-3 text-sm hover:bg-muted ${active ? 'bg-muted font-semibold' : 'font-normal'}`}>
+      <Icon className="h-5 w-5 shrink-0" strokeWidth={active ? 2.3 : 1.7} />
+      <span className={collapsed ? 'max-w-full truncate' : 'truncate'}>{item.label}</span>
+    </Link>
+  );
 }
 
-interface AppSidebarProps {
-  isOpen: boolean;
-}
-
-export function AppSidebar({ isOpen }: AppSidebarProps) {
+export function AppSidebar({ isOpen, onNavigate }: AppSidebarProps) {
   const pathname = usePathname();
-  const [isCreatorOpen, setIsCreatorOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    const sync = () => setSignedIn(Boolean(storedAccessToken()));
+    sync();
+    return subscribeAuth(sync);
+  }, []);
+  const active = (href: string) => href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
 
-  const navItems: NavItem[] = [
-    { href: '/', label: 'Home', icon: Home },
-    { href: '/search', label: 'Explore', icon: Compass },
-    { href: '/subscriptions', label: 'Subscriptions', icon: RadioTower },
-    { type: 'divider' },
-    { href: '/history', label: 'History', icon: History },
-    { href: '/library', label: 'Library', icon: Library },
-    { href: '/liked-videos', label: 'Liked Videos', icon: ThumbsUp },
-    { href: '/watch-later', label: 'Watch Later', icon: Clock },
-    { type: 'divider' },
-    {
-      label: 'Creator Studio',
-      icon: Sparkles,
-      submenu: [
-        { href: '/studio', label: 'Dashboard' },
-        { href: '/studio/upload', label: 'Upload Video' },
-        { href: '/studio/videos', label: 'My Videos' },
-      ],
-    },
-  ];
-
-  const isActive = (href: string) => pathname === href;
+  if (!isOpen) {
+    return <aside className="hidden h-full w-[72px] shrink-0 lg:block"><nav className="flex flex-col px-1 pt-2">{compact.map(item => <NavLink key={item.href} item={item} active={active(item.href)} collapsed onNavigate={onNavigate} />)}</nav></aside>;
+  }
 
   return (
-    <aside
-      className={`hidden border-r border-border bg-sidebar shadow-sm transition-all duration-300 lg:block ${
-        isOpen ? 'w-64' : 'w-20'
-      }`}
-    >
-      <nav className="flex flex-col gap-sm overflow-y-auto p-lg pb-2xl">
-        {navItems.map((item, idx) => {
-          if (item.type === 'divider') {
-            return (
-              <div key={`divider-${idx}`} className="my-sm border-t border-sidebar-border" />
-            );
-          }
-
-          if (item.submenu) {
-            const Icon = item.icon;
-            if (!Icon) return null;
-            const isItemOpen = isCreatorOpen;
-
-            return (
-              <div key={item.label}>
-                <Button
-                  variant={isItemOpen ? 'secondary' : 'ghost'}
-                  className={`w-full justify-between text-sidebar-foreground ${
-                    isOpen ? '' : 'h-10 w-10 p-0'
-                  }`}
-                  onClick={() => setIsCreatorOpen(!isItemOpen)}
-                >
-                  <span className="flex items-center gap-md">
-                    <Icon className="h-5 w-5 flex-shrink-0" />
-                    {isOpen && item.label}
-                  </span>
-                  {isOpen && (
-                    <ChevronDown
-                      className={`h-4 w-4 transition-transform ${
-                        isItemOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  )}
-                </Button>
-
-                {isOpen && isItemOpen && (
-                  <div className="ml-md space-y-xs border-l border-sidebar-border py-sm pl-md">
-                    {item.submenu.map((subitem) => (
-                      <Link key={subitem.href} href={subitem.href}>
-                        <Button
-                          variant={
-                            isActive(subitem.href) ? 'default' : 'ghost'
-                          }
-                          className="w-full justify-start text-sm text-sidebar-foreground"
-                        >
-                          {subitem.label}
-                        </Button>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          }
-
-          if (!item.href || !item.icon) return null;
-
-          const Icon = item.icon;
-          return (
-            <Link key={item.href} href={item.href}>
-              <Button
-                variant={isActive(item.href) ? 'default' : 'ghost'}
-                className={`w-full justify-start text-sidebar-foreground ${
-                  isOpen ? '' : 'h-10 w-10 p-0'
-                }`}
-              >
-                <Icon className="h-5 w-5 flex-shrink-0" />
-                {isOpen && <span className="ml-md">{item.label}</span>}
-              </Button>
-            </Link>
-          );
-        })}
+    <aside className="h-full w-[240px] shrink-0 bg-background">
+      <nav className="h-full overflow-y-auto px-3 pb-6 pt-2">
+        <div className="space-y-0.5 pb-3">
+          {primary.map(item => <NavLink key={item.href} item={item} active={active(item.href)} onNavigate={onNavigate} />)}
+        </div>
+        <div className="border-t border-border py-3">
+          <Link href={signedIn ? '/history' : '/login'} onClick={onNavigate} className="mb-1 flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-muted">
+            You <ChevronRight className="h-4 w-4" />
+          </Link>
+          {personal.map(item => <NavLink key={item.href} item={item} active={active(item.href)} onNavigate={onNavigate} />)}
+        </div>
+        <div className="border-t border-border py-3">
+          <p className="px-3 pb-1 pt-1 text-sm font-semibold">Explore</p>
+          <NavLink item={{ href: '/studio', label: 'Creator Studio', icon: Clapperboard }} active={active('/studio')} onNavigate={onNavigate} />
+        </div>
+        {!signedIn && <div className="border-t border-border px-3 py-4">
+          <p className="mb-3 text-xs leading-5 text-muted-foreground">Sign in to like videos, comment, and subscribe.</p>
+          <Link href="/login" onClick={onNavigate} className="inline-flex h-9 items-center gap-2 rounded-full border border-border px-3 text-sm font-semibold text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950">
+            <UserCircle className="h-5 w-5" /> Sign in
+          </Link>
+        </div>}
       </nav>
     </aside>
   );

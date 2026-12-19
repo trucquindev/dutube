@@ -1,184 +1,51 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { formatDistanceToNow } from 'date-fns';
-import { vi } from 'date-fns/locale';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import Link from 'next/link';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Bell, ChevronDown, ChevronUp, Share2, ThumbsDown, ThumbsUp } from 'lucide-react';
 import type { Video } from '@/lib/api';
 import { useChannel } from '@/lib/api/hooks';
-import { subscribeToChannel, unsubscribeFromChannel } from '@/lib/api/channels';
+import { getSubscriptionStatus, subscribeChannel, unsubscribeChannel } from '@/lib/api/subscriptions';
+import { getCounters, getVideoReaction, removeVideoReaction, setVideoReaction } from '@/lib/api/interactions';
+import { formatCompactNumber } from '@/lib/formatting';
+import { useAuthToken } from './watch-auth';
 
-interface VideoInfoProps {
-  video: Video;
-  onChannelClick?: (channelId: string) => void;
-}
-
-export function VideoInfo({ video, onChannelClick }: VideoInfoProps) {
-  const router = useRouter();
+export function VideoInfo({ video }: { video: Video; onChannelClick?: (channelId:string)=>void }) {
+  const { token, user } = useAuthToken();
+  const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
-  const [isSubscribed, setIsSubscribed] = useState(false);
-  const [isLoadingSubscribe, setIsLoadingSubscribe] = useState(false);
-  const [user, setUser] = useState<{ id: string } | null>(null);
-
-  const { data: channel } = useChannel(video.channel_id);
-
-  // Check current user from localStorage
-  useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch (err) {
-        console.error('Failed to parse user:', err);
-      }
-    }
-  }, []);
-
-  const handleChannelClick = () => {
-    router.push(`/channel/${video.channel_id}`);
-    onChannelClick?.(video.channel_id);
+  const [message, setMessage] = useState('');
+  const channel = useChannel(video.channel_id);
+  const counters = useQuery({ queryKey: ['watch-counters', video.id], queryFn: () => getCounters(video.id), retry: false });
+  const reaction = useQuery({ queryKey: ['video-reaction', video.id, token], queryFn: () => getVideoReaction(video.id, token!), enabled: Boolean(token), retry: false });
+  const subscription = useQuery({ queryKey: ['watch-subscription', video.channel_id, token], queryFn: () => getSubscriptionStatus(video.channel_id, token!), enabled: Boolean(token), retry: false });
+  const react = useMutation({ mutationFn: (type: 'LIKE'|'DISLIKE'): Promise<unknown> => reaction.data?.reaction?.type === type ? removeVideoReaction(video.id, token!) : setVideoReaction(video.id, type, token!), onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['video-reaction', video.id] }); void queryClient.invalidateQueries({ queryKey: ['watch-counters', video.id] }); } });
+  const subscribe = useMutation({ mutationFn: () => subscription.data?.subscribed ? unsubscribeChannel(video.channel_id, token!) : subscribeChannel(video.channel_id, token!), onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['watch-subscription', video.channel_id] }); void queryClient.invalidateQueries({ queryKey: ['channels', 'detail', video.channel_id] }); } });
+  const own = channel.data?.owner_id === user?.id;
+  const views = counters.data?.viewCount;
+  const share = async () => {
+    try { await navigator.clipboard.writeText(window.location.href); setMessage('Link copied'); }
+    catch { setMessage('Copy the address from your browser to share.'); }
+    window.setTimeout(() => setMessage(''), 3000);
   };
 
-  const handleSubscribe = async () => {
-    if (!user) {
-      // Not logged in - could show auth modal here
-      return;
-    }
-
-    setIsLoadingSubscribe(true);
-    try {
-      const token = localStorage.getItem('access_token');
-      if (!token) return;
-
-      if (isSubscribed) {
-        await unsubscribeFromChannel(video.channel_id, token);
-        setIsSubscribed(false);
-      } else {
-        await subscribeToChannel(video.channel_id, token);
-        setIsSubscribed(true);
-      }
-    } catch (err) {
-      console.error('Subscribe error:', err);
-    } finally {
-      setIsLoadingSubscribe(false);
-    }
-  };
-
-  // Check if user owns this channel (can't subscribe to own channel)
-  const isOwnChannel = user?.id === channel?.owner_id;
-
-  return (
-    <div className="space-y-4">
-      {/* Title */}
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
-        {video.title}
-      </h1>
-
-      {/* Channel info and stats */}
-      <div className="flex items-center justify-between">
-        <div
-          className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity"
-          onClick={handleChannelClick}
-        >
-          {/* Channel avatar - use first letter or banner */}
-          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-red-400 to-red-600 flex items-center justify-center flex-shrink-0">
-            <span className="text-white font-bold text-lg">
-              {channel?.name?.[0]?.toUpperCase() || 'V'}
-            </span>
-          </div>
-
-          <div className="flex-1">
-            <p className="font-semibold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400">
-              {channel?.name || 'Kênh Video'}
-            </p>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
-              {channel?.subscriber_count?.toLocaleString('vi-VN') || '0'} người đăng ký
-            </p>
-          </div>
-        </div>
-
-        {/* Subscribe button */}
-        {isOwnChannel ? (
-          <button
-            disabled
-            className="px-6 py-2 bg-gray-300 dark:bg-gray-700 text-gray-600 dark:text-gray-400 rounded-full font-semibold cursor-not-allowed opacity-50"
-            title="Không thể đăng ký channel của chính bạn"
-          >
-            Kênh của bạn
-          </button>
-        ) : (
-          <button
-            onClick={handleSubscribe}
-            disabled={isLoadingSubscribe || !user}
-            className={`px-6 py-2 rounded-full font-semibold transition-colors ${
-              isSubscribed
-                ? 'bg-gray-200 dark:bg-gray-800 text-gray-900 dark:text-white hover:bg-gray-300 dark:hover:bg-gray-700'
-                : 'bg-red-600 text-white hover:bg-red-700'
-            } disabled:opacity-50 disabled:cursor-not-allowed`}
-          >
-            {isLoadingSubscribe ? 'Đang xử lý...' : isSubscribed ? 'Đã đăng ký' : 'Đăng ký'}
-          </button>
-        )}
+  return <section>
+    <h1 className="mt-3 text-xl font-bold leading-7">{video.title}</h1>
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3">
+        <Link href={`/channel/${video.channel_id}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-600 text-lg font-semibold text-white">{channel.data?.name?.slice(0,1).toUpperCase() ?? 'V'}</Link>
+        <Link href={`/channel/${video.channel_id}`} className="min-w-0"><div className="truncate text-sm font-semibold">{channel.data?.name ?? 'VideoMind'}</div><div className="text-xs text-muted-foreground">{channel.data?.subscriber_count !== undefined ? `${formatCompactNumber(channel.data.subscriber_count)} subscribers` : ''}</div></Link>
+        {own ? <span className="rounded-full bg-muted px-4 py-2 text-sm">Your channel</span> : <button disabled={!token || subscribe.isPending} onClick={() => subscribe.mutate()} className={`rounded-full px-4 py-2 text-sm font-medium disabled:opacity-50 ${subscription.data?.subscribed ? 'bg-muted' : 'bg-foreground text-background'}`}>{subscription.data?.subscribed ? <span className="flex items-center gap-1"><Bell className="h-4 w-4" />Subscribed</span> : 'Subscribe'}</button>}
       </div>
-
-      {/* Stats */}
-      <div className="flex items-center gap-4 py-4 border-t border-b border-gray-200 dark:border-gray-700">
-        <div className="flex-1">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-semibold text-gray-900 dark:text-white">
-              Lượt xem
-            </span>
-            <span className="text-sm text-gray-600 dark:text-gray-400">
-              • {formatDistanceToNow(new Date(video.created_at), {
-                locale: vi,
-                addSuffix: true,
-              })}
-            </span>
-          </div>
-        </div>
-
-        {/* Action buttons */}
-        <div className="flex items-center gap-2">
-          <button className="flex items-center gap-2 px-4 py-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-            <span className="text-2xl">👍</span>
-            <span className="text-sm text-gray-900 dark:text-white">0</span>
-          </button>
-
-          <button className="flex items-center gap-2 px-4 py-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-            <span className="text-2xl">👎</span>
-            <span className="text-sm text-gray-900 dark:text-white">0</span>
-          </button>
-
-          <button className="flex items-center gap-2 px-4 py-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-            <span className="text-sm font-semibold text-gray-900 dark:text-white">
-              🔗 Chia sẻ
-            </span>
-          </button>
-
-          <button className="flex items-center gap-2 px-4 py-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-            <span className="text-sm font-semibold text-gray-900 dark:text-white">
-              ⋯ Lưu
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* Description */}
-      <div className="space-y-2">
-        <p
-          className={`text-sm text-gray-700 dark:text-gray-300 ${
-            !expanded ? 'line-clamp-3' : ''
-          }`}
-        >
-          {video.description}
-        </p>
-        <button
-          onClick={() => setExpanded(!expanded)}
-          className="text-sm font-semibold text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-        >
-          {expanded ? 'Ẩn bớt' : 'Xem thêm'}
-        </button>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex overflow-hidden rounded-full bg-muted"><button aria-label="Like video" disabled={!token || react.isPending} onClick={() => react.mutate('LIKE')} className={`flex items-center gap-2 px-4 py-2 text-sm disabled:opacity-50 ${reaction.data?.reaction?.type === 'LIKE' ? 'text-blue-600' : ''}`}><ThumbsUp className="h-5 w-5" />{counters.data ? formatCompactNumber(Number(counters.data.likeCount)) : ''}</button><span className="my-2 w-px bg-border" /><button aria-label="Dislike video" disabled={!token || react.isPending} onClick={() => react.mutate('DISLIKE')} className={`px-4 py-2 disabled:opacity-50 ${reaction.data?.reaction?.type === 'DISLIKE' ? 'text-blue-600' : ''}`}><ThumbsDown className="h-5 w-5" /></button></div>
+        <button onClick={() => void share()} className="flex items-center gap-2 rounded-full bg-muted px-4 py-2 text-sm font-medium"><Share2 className="h-5 w-5" />Share</button>
       </div>
     </div>
-  );
+    {message && <p className="mt-2 text-sm text-muted-foreground">{message}</p>}
+    {(react.isError || subscribe.isError) && <p className="mt-2 text-sm text-red-500">{react.error?.message || subscribe.error?.message || 'Could not update. Please try again.'}</p>}
+    {counters.isError && <p className="mt-2 text-sm text-red-500">{counters.error.message || 'Could not load counters.'}</p>}
+    <div className="mt-4 rounded-xl bg-muted p-3 text-sm"><div className="font-semibold">{views !== undefined ? `${Number(views).toLocaleString()} views` : ''}{views !== undefined ? ' • ' : ''}{new Date(video.published_at ?? video.created_at).toLocaleDateString()}</div><p className={`mt-1 whitespace-pre-wrap ${expanded ? '' : 'line-clamp-3'}`}>{video.description || 'No description.'}</p><button onClick={() => setExpanded(!expanded)} className="mt-2 flex items-center gap-1 font-semibold">{expanded ? 'Show less' : 'Show more'}{expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</button></div>
+  </section>;
 }

@@ -11,13 +11,15 @@ export interface Video {
   title: string;
   description: string;
   thumbnail_url?: string;
-  duration_seconds?: number;
+  duration_seconds?: number | null;
   resolution?: string;
   visibility: 'public' | 'unlisted' | 'private';
   status: 'draft' | 'published' | 'archived';
   moderation_status: 'pending' | 'approved' | 'rejected';
   processing_status: 'pending' | 'processing' | 'ready' | 'failed';
   published_at?: string;
+  channel?: { id: string; name: string; avatar_url?: string | null };
+  view_count?: number | string;
   created_at: string;
   updated_at: string;
 }
@@ -133,6 +135,10 @@ export async function getTrendingVideos(query?: PublicVideoQuery): Promise<Video
  */
 export async function getVideo(videoId: string): Promise<Video> {
   return get<Video>(`/videos/${videoId}`);
+}
+
+export async function getVideoCounters(videoId: string): Promise<{ videoId: string; viewCount: string; likeCount: string; dislikeCount: string; commentCount: string }> {
+  return get(`/interactions/videos/${videoId}/counters`);
 }
 
 /**

@@ -76,20 +76,12 @@ export default function RegisterPage() {
 
     try {
       setIsLoading(true);
-      const response = await register({
+      await register({
         email: formData.email,
         username: formData.username,
         password: formData.password,
         full_name: formData.full_name,
       });
-
-      // Store tokens
-      if (response.access_token) {
-        localStorage.setItem('access_token', response.access_token);
-      }
-      if (response.refresh_token) {
-        localStorage.setItem('refresh_token', response.refresh_token);
-      }
 
       setSuccess(true);
 

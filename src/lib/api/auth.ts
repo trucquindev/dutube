@@ -5,6 +5,7 @@
  */
 
 import { post, get, buildQueryString } from './client';
+import { saveSession } from './session';
 
 export interface User {
   id: string;
@@ -48,7 +49,9 @@ export async function register(payload: {
   avatar_url?: string;
   bio?: string;
 }): Promise<AuthResponse> {
-  return post<AuthResponse>(`/auth/register`, payload);
+  const session = await post<AuthResponse>(`/auth/register`, payload);
+  saveSession(session);
+  return session;
 }
 
 /**
@@ -59,7 +62,9 @@ export async function login(payload: {
   email: string;
   password: string;
 }): Promise<AuthResponse> {
-  return post<AuthResponse>(`/auth/login`, payload);
+  const session = await post<AuthResponse>(`/auth/login`, payload);
+  saveSession(session);
+  return session;
 }
 
 /**

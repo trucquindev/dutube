@@ -51,21 +51,15 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
       }
 
       // API call
-      const response = await login({
+      await login({
         email: loginEmail,
         password: loginPassword,
       });
-
-      // Store tokens
-      localStorage.setItem('access_token', response.access_token);
-      localStorage.setItem('refresh_token', response.refresh_token);
-      localStorage.setItem('user', JSON.stringify(response.user));
 
       setLoginEmail('');
       setLoginPassword('');
       onClose();
       onSuccess?.();
-      window.location.reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lỗi đăng nhập');
     } finally {
@@ -98,17 +92,12 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
       }
 
       // API call
-      const response = await registerUser({
+      await registerUser({
         full_name: registerFullName,
         email: registerEmail,
         username: registerUsername,
         password: registerPassword,
       });
-
-      // Store tokens
-      localStorage.setItem('access_token', response.access_token);
-      localStorage.setItem('refresh_token', response.refresh_token);
-      localStorage.setItem('user', JSON.stringify(response.user));
 
       setRegisterFullName('');
       setRegisterEmail('');
@@ -116,7 +105,6 @@ export function AuthModal({ isOpen, onClose, onSuccess }: AuthModalProps) {
       setRegisterPassword('');
       onClose();
       onSuccess?.();
-      window.location.reload();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lỗi đăng ký');
     } finally {

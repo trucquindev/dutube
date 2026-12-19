@@ -17,7 +17,7 @@ export interface RelatedVideo {
     name: string;
     avatar_url?: string;
   };
-  view_count: number;
+  view_count?: number | string;
   created_at: string;
 }
 
@@ -139,7 +139,7 @@ export function RelatedVideos({
 
             {/* Stats */}
             <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
-              {formatViews(video.view_count)} lượt xem • {formatDistanceToNow(new Date(video.created_at), {
+              {video.view_count !== undefined ? `${formatViews(Number(video.view_count))} lượt xem • ` : ''}{formatDistanceToNow(new Date(video.created_at), {
                 locale: vi,
                 addSuffix: false,
               })} trước

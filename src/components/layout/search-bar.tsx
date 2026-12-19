@@ -18,19 +18,19 @@ export function SearchBar() {
   };
 
   return (
-    <form onSubmit={handleSearch} className="flex gap-sm">
+    <form onSubmit={handleSearch} className="flex w-full">
       <Input
         type="text"
-        placeholder="Search videos, channels, playlists..."
+        placeholder="Search"
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
-        className="rounded-full bg-muted text-foreground placeholder:text-muted-foreground focus:bg-card"
+        className="h-10 rounded-l-full rounded-r-none border-r-0 bg-background px-4 text-foreground placeholder:text-muted-foreground"
       />
       <Button
         type="submit"
         variant="ghost"
         size="icon"
-        className="rounded-full"
+        className="h-10 w-14 rounded-l-none rounded-r-full border border-input bg-muted/50 hover:bg-muted"
       >
         <Search className="h-5 w-5" />
       </Button>
