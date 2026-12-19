@@ -49,6 +49,10 @@ export async function getPlaylist(playlistId: string): Promise<Playlist> {
   return get<Playlist>(`/playlists/${playlistId}`);
 }
 
+export const getMyChannelPlaylists = (channelId: string, token: string) => get<Playlist[]>(`/channels/${channelId}/playlists/my`, token);
+export const getMyPlaylist = (playlistId: string, token: string) => get<Playlist>(`/playlists/${playlistId}/my`, token);
+export const getMyPlaylistVideos = (playlistId: string, token: string, options?: { page?: number; limit?: number; search?: string }) => get<PlaylistVideosResponse>(`/playlists/${playlistId}/my/videos${buildQueryString({ page: options?.page ?? 1, limit: options?.limit ?? 20, search: options?.search })}`, token);
+
 /**
  * Lấy videos công khai trong playlist
  * GET /playlists/:id/videos
