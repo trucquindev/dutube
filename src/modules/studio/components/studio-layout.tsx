@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowLeft, LayoutDashboard, Menu, Plus, UserCircle, Video, X } from 'lucide-react';
+import { ArrowLeft, BarChart3, LayoutDashboard, Menu, Plus, UserCircle, Video, X } from 'lucide-react';
 import { UserMenu } from '@/components/layout/user-menu';
 import { ThemeToggle } from '@/components/common/theme-toggle';
 import { useAuthToken } from '@/modules/watch/components/watch-auth';
@@ -12,6 +12,7 @@ const navigation = [
   { href: '/studio', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/studio/videos', label: 'Content', icon: Video },
   { href: '/studio/channel', label: 'My channel', icon: UserCircle },
+  { href: '/studio/analytics', label: 'Analytics', icon: BarChart3 },
 ];
 
 export function StudioLayout({ children }: { children: React.ReactNode }) {
