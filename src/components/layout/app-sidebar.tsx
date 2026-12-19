@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ChevronRight, Clapperboard, Clock, Compass, History, Home, ListVideo, RadioTower, ThumbsUp, UserCircle, type LucideIcon } from 'lucide-react';
+import { ChevronRight, Clapperboard, Clock, Compass, History, Home, Library, ListVideo, RadioTower, ThumbsUp, UserCircle, type LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { storedAccessToken, subscribeAuth } from '@/lib/api/session';
 
@@ -16,13 +16,14 @@ const primary: NavItem[] = [
 ];
 
 const personal: NavItem[] = [
+  { href: '/library', label: 'Library', icon: Library },
   { href: '/history', label: 'History', icon: History },
   { href: '/playlists', label: 'Playlists', icon: ListVideo },
   { href: '/watch-later', label: 'Watch later', icon: Clock },
   { href: '/liked-videos', label: 'Liked videos', icon: ThumbsUp },
 ];
 
-const compact: NavItem[] = [primary[0], primary[1], primary[2], personal[0], { href: '/studio', label: 'You', icon: UserCircle }];
+const compact: NavItem[] = [primary[0], primary[1], primary[2], personal[1], { href: '/studio', label: 'You', icon: UserCircle }];
 
 function NavLink({ item, active, collapsed = false, onNavigate }: { item: NavItem; active: boolean; collapsed?: boolean; onNavigate?: () => void }) {
   const Icon = item.icon;
