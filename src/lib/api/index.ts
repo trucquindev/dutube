@@ -13,3 +13,4 @@ export * from './channels';
 export * from './subscriptions';
 export * from './playlists';
 export * from './ai';
+export * from './admin';

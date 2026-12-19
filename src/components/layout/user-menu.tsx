@@ -14,6 +14,7 @@ interface UserData {
   username: string;
   full_name: string;
   avatar_url?: string;
+  role?: string;
 }
 
 export function UserMenu() {
@@ -93,6 +94,7 @@ export function UserMenu() {
 
             {/* Menu items */}
             <Link href="/profile" onClick={() => setShowDropdown(false)} className="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-900 dark:text-white text-sm flex items-center gap-2 transition-colors"><User size={16} />Profile & settings</Link>
+            {user.role === 'admin' && <Link href="/admin/videos" onClick={() => setShowDropdown(false)} className="w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-900 dark:text-white text-sm flex items-center gap-2 transition-colors"><User size={16} />Admin moderation</Link>}
             <button
               onClick={() => {
                 window.location.href = '/studio';

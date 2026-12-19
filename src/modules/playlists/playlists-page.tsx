@@ -18,12 +18,12 @@ function Visibility({ value }: { value: Playlist['visibility'] }) {
   return <span className="inline-flex items-center gap-1 text-xs capitalize text-muted-foreground"><Icon className="h-3 w-3" />{value}</span>;
 }
 
-export function PlaylistsPage() {
+export function PlaylistsPage({ playlistId, channelId: initialChannelId }: { playlistId?: string; channelId?: string }) {
   const { token } = useAuthToken();
   const queryClient = useQueryClient();
   const [authOpen, setAuthOpen] = useState(false);
-  const [channelId, setChannelId] = useState('');
-  const [selected, setSelected] = useState('');
+  const [channelId, setChannelId] = useState(initialChannelId ?? '');
+  const [selected, setSelected] = useState(playlistId ?? '');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [picker, setPicker] = useState(false);
@@ -37,6 +37,8 @@ export function PlaylistsPage() {
   const [error, setError] = useState('');
   const channels = useQuery({ queryKey: ['playlist-channels', token], queryFn: () => getMyChannels(token!), enabled: Boolean(token), retry: false });
   const channel = channels.data?.find(item => item.id === channelId) ?? channels.data?.[0];
+  useEffect(() => { if (playlistId) setSelected(playlistId); }, [playlistId]);
+  useEffect(() => { if (initialChannelId) setChannelId(initialChannelId); }, [initialChannelId]);
   const playlists = useQuery({ queryKey: ['my-playlists', channel?.id, token], queryFn: () => getMyChannelPlaylists(channel!.id, token!), enabled: Boolean(channel && token), retry: false });
   const playlist = playlists.data?.find(item => item.id === selected) ?? playlists.data?.[0];
   const videos = useQuery({ queryKey: ['my-playlist-videos', playlist?.id, token, page], queryFn: () => getMyPlaylistVideos(playlist!.id, token!, { page, limit: 20 }), enabled: Boolean(playlist && token), retry: false });
