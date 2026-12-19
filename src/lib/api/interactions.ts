@@ -9,6 +9,8 @@ export interface WatchHistoryItem { id: string; videoId: string; watchDuration: 
 export interface WatchHistoryPage { items: WatchHistoryItem[]; page: number; limit: number; total: number; totalPages: number; }
 export interface WatchLaterItem { videoId: string; savedAt: string; }
 export interface WatchLaterPage { items: WatchLaterItem[]; page: number; limit: number; total: number; totalPages: number; }
+export interface LikedVideoItem { videoId: string; likedAt: string; }
+export interface LikedVideosPage { items: LikedVideoItem[]; page: number; limit: number; total: number; totalPages: number; }
 
 export const getCounters = (videoId: string) => get<Counters>(`/interactions/videos/${videoId}/counters`);
 export const getVideoReaction = (videoId: string, token: string) => get<{videoId:string;reaction:VideoReaction|null}>(`/interactions/videos/${videoId}/reaction`, token);
@@ -31,3 +33,4 @@ export const getWatchLater = (token: string, page = 1, limit = 20) => get<WatchL
 export const getWatchLaterStatus = (videoId: string, token: string) => get<{videoId:string;saved:boolean}>(`/interactions/users/me/watch-later/${videoId}`, token);
 export const addWatchLater = (videoId: string, token: string) => post<{videoId:string;saved:boolean}>(`/interactions/users/me/watch-later/${videoId}`, undefined, token);
 export const removeWatchLater = (videoId: string, token: string) => del<{videoId:string;removed:boolean}>(`/interactions/users/me/watch-later/${videoId}`, token);
+export const getLikedVideos = (token: string, page = 1, limit = 20) => get<LikedVideosPage>(`/interactions/users/me/liked-videos${buildQueryString({ page, limit })}`, token);
