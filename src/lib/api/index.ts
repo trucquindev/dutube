@@ -14,3 +14,4 @@ export * from './subscriptions';
 export * from './playlists';
 export * from './ai';
 export * from './admin';
+export * from './analytics';

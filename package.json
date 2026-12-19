@@ -22,7 +22,8 @@
     "test:profile": "tsx --test src/modules/profile/profile-data.test.ts",
     "test:notifications": "tsx --test src/modules/notifications/notifications-data.test.ts",
     "test:library": "tsx --test src/modules/library/library-data.test.ts",
-    "test:admin": "tsx --test src/modules/admin/admin-data.test.ts"
+    "test:admin": "tsx --test src/modules/admin/admin-data.test.ts",
+    "test:analytics": "tsx --test src/modules/studio/analytics-data.test.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.32.0",
