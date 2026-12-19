@@ -5,11 +5,12 @@ export const dynamic = 'force-dynamic';
 interface HomePageProps {
   searchParams: Promise<{
     categoryId?: string;
+    sort?: string;
   }>;
 }
 
 export default async function HomePage({ searchParams }: HomePageProps) {
-  const { categoryId } = await searchParams;
+  const { categoryId, sort } = await searchParams;
 
-  return <HomeView categoryId={categoryId} />;
+  return <HomeView categoryId={categoryId} sort={sort} />;
 }

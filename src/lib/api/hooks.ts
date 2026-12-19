@@ -360,15 +360,11 @@ export function useChannels(
 
 export function useMyChannels(
   token: string,
-  options?: {
-    page?: number;
-    limit?: number;
-  },
-  queryOptions?: UseQueryOptions<ChannelsListResponse>
+  queryOptions?: UseQueryOptions<Channel[]>
 ) {
   return useQuery({
     queryKey: queryKeys.channels.myChannels,
-    queryFn: () => api.getMyChannels(token, options),
+    queryFn: () => api.getMyChannels(token),
     enabled: !!token,
     staleTime: 1000 * 60 * 1, // 1 minute
     ...queryOptions,

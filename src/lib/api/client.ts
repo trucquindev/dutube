@@ -4,7 +4,10 @@
  * Production: lấy từ NEXT_PUBLIC_API_BASE_URL
  */
 
+import { clearSession, saveSession, storedAccessToken, storedRefreshToken, type AuthSession } from './session';
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3002/api/v1';
+let refreshInFlight: Promise<string | null> | null = null;
 
 /**
  * HTTP Response types
@@ -44,6 +47,25 @@ interface RequestOptions {
   token?: string;
   guestSessionToken?: string;
   timeout?: number;
+  retry?: boolean;
+}
+
+function refreshAccessToken(): Promise<string | null> {
+  if (refreshInFlight) return refreshInFlight;
+  const refreshToken = storedRefreshToken();
+  if (!refreshToken) return Promise.resolve(null);
+  refreshInFlight = (async () => {
+    const response = await fetch(`${API_BASE_URL}/auth/refresh`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: refreshToken }), signal: AbortSignal.timeout(10000) });
+    if (!response.ok) {
+      if ([400,401,403].includes(response.status) && storedRefreshToken() === refreshToken) clearSession();
+      return null;
+    }
+    const session = await response.json() as AuthSession;
+    if (!session.access_token || !session.refresh_token) return null;
+    if (storedRefreshToken() === refreshToken) saveSession(session);
+    return session.access_token;
+  })().finally(() => { refreshInFlight = null; });
+  return refreshInFlight;
 }
 
 /**
@@ -60,17 +82,20 @@ async function request<T>(
     token,
     guestSessionToken,
     timeout = 30000,
+    retry = true,
   } = options;
 
   const url = `${API_BASE_URL}${endpoint}`;
+  const authEndpoint = ['/auth/login', '/auth/register', '/auth/refresh'].includes(endpoint);
+  const activeToken = token ?? (authEndpoint ? undefined : storedAccessToken());
   const finalHeaders: Record<string, string> = {
     'Content-Type': 'application/json',
     ...headers,
   };
 
   // Add authentication
-  if (token) {
-    finalHeaders['Authorization'] = `Bearer ${token}`;
+  if (activeToken) {
+    finalHeaders['Authorization'] = `Bearer ${activeToken}`;
   }
 
   // Add guest session token nếu có
@@ -85,7 +110,7 @@ async function request<T>(
     // For localhost (development), never send credentials to avoid CORS wildcard issues
     // For production, use credentials only with token
     const isLocalhost = url.includes('localhost') || url.includes('127.0.0.1');
-    const credentialsMode = isLocalhost && !token ? 'omit' : (token ? 'omit' : 'include');
+    const credentialsMode = isLocalhost && !activeToken ? 'omit' : (activeToken ? 'omit' : 'include');
 
     const response = await fetch(url, {
       method,
@@ -97,6 +122,12 @@ async function request<T>(
 
     clearTimeout(timeoutId);
 
+    if (response.status === 401 && retry && !authEndpoint && activeToken && storedRefreshToken()) {
+      const latest = storedAccessToken();
+      const next = latest && latest !== activeToken ? latest : await refreshAccessToken();
+      if (next) return request<T>(endpoint, { ...options, token: next, retry: false });
+    }
+
     // Handle non-OK responses
     if (!response.ok) {
       let errorData: Record<string, unknown> = {};
@@ -106,10 +137,11 @@ async function request<T>(
         errorData = { message: response.statusText };
       }
 
+      const message = Array.isArray(errorData.message) ? errorData.message.join(', ') : (errorData.message as string) || response.statusText;
       throw new ApiError(
         response.status,
         (errorData.code as string) || 'UNKNOWN_ERROR',
-        (errorData.message as string) || response.statusText,
+        message,
         errorData.details as Record<string, unknown>
       );
     }

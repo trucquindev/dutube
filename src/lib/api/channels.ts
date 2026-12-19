@@ -60,16 +60,8 @@ export async function getChannels(options?: {
  * Lấy danh sách channels của user hiện tại
  * GET /channels/my
  */
-export async function getMyChannels(token: string, options?: {
-  page?: number;
-  limit?: number;
-}): Promise<ChannelsListResponse> {
-  const qs = buildQueryString({
-    page: options?.page || 1,
-    limit: options?.limit || 20,
-  });
-
-  return get<ChannelsListResponse>(`/channels/my${qs}`, token);
+export async function getMyChannels(token: string): Promise<Channel[]> {
+  return get<Channel[]>('/channels/my', token);
 }
 
 /**

@@ -67,7 +67,7 @@ export const VideoPlayer = forwardRef<HTMLVideoElement, VideoPlayerProps>(
       if (isPlaying) {
         el.pause();
       } else {
-        el.play();
+        void el.play().catch(() => setMediaError(true));
       }
       setIsPlaying(!isPlaying);
     };

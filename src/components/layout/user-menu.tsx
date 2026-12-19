@@ -5,6 +5,7 @@ import { LogOut, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { AuthModal } from '@/components/auth/auth-modal';
+import { clearSession, storedUser, subscribeAuth } from '@/lib/api/session';
 
 interface UserData {
   id: string;
@@ -22,20 +23,13 @@ export function UserMenu() {
 
   useEffect(() => {
     setIsHydrated(true);
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch (err) {
-        console.error('Failed to parse user from localStorage:', err);
-      }
-    }
+    const sync = () => setUser(storedUser<UserData>() ?? null);
+    sync();
+    return subscribeAuth(sync);
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem('access_token');
-    localStorage.removeItem('refresh_token');
-    localStorage.removeItem('user');
+    clearSession();
     setUser(null);
     setShowDropdown(false);
     window.location.reload();

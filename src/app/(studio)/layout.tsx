@@ -1,7 +1,8 @@
-import React from 'react';
-import StudioLayout from '@/modules/studio/ui/layouts/studio-layout';
-const layout = ({ children }: { children: React.ReactNode }) => {
-  return <StudioLayout>{children}</StudioLayout>;
-};
+'use client';
 
-export default layout;
+import React from 'react';
+import { StudioLayout } from '@/modules/studio/components/studio-layout';
+
+export default function StudioGroupLayout({ children }: { children: React.ReactNode }) {
+  return <StudioLayout>{children}</StudioLayout>;
+}

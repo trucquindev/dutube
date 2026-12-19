@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { formatDistanceToNow, formatCompactNumber } from '@/lib/formatting';
 import { Card } from '@/components/ui/card';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import { MoreVertical, Play } from 'lucide-react';
 
 export interface VideoCardProps {
   videoId: string;
@@ -12,7 +13,8 @@ export interface VideoCardProps {
   title: string;
   channelName: string;
   channelAvatar?: string;
-  views: number;
+  channelId?: string;
+  views?: number | string;
   createdAt: Date | string;
   duration?: string;
 }
@@ -23,6 +25,7 @@ export function VideoCard({
   title,
   channelName,
   channelAvatar,
+  channelId,
   views,
   createdAt,
   duration,
@@ -30,34 +33,35 @@ export function VideoCard({
   const publishedAt = typeof createdAt === 'string' ? new Date(createdAt) : createdAt;
 
   return (
-    <Link href={`/watch/${videoId}`}>
-      <Card className="group overflow-hidden transition-shadow hover:shadow-lg">
+    <article>
+      <Card className="group overflow-hidden border-0 bg-transparent shadow-none">
         {/* Thumbnail */}
-        <div className="relative aspect-video w-full overflow-hidden bg-muted">
+        <Link href={`/watch/${videoId}`} className="relative block aspect-video w-full overflow-hidden rounded-xl bg-muted">
           {thumbnail ? (
             <Image
               src={thumbnail}
               alt={title}
               fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
               className="object-cover transition-transform group-hover:scale-105"
             />
           ) : (
             <div className="flex items-center justify-center w-full h-full bg-muted">
-              <span className="text-muted-foreground">No thumbnail</span>
+              <Play className="h-10 w-10 text-muted-foreground" />
             </div>
           )}
           {duration && (
-            <div className="absolute bottom-2 right-2 rounded bg-black/80 px-2 py-1 text-xs text-white font-semibold">
+            <div className="absolute bottom-2 right-2 rounded bg-black/80 px-1.5 py-0.5 text-xs text-white font-semibold">
               {duration}
             </div>
           )}
-        </div>
+        </Link>
 
         {/* Info */}
-        <div className="p-lg">
-          <div className="flex gap-md">
+        <div className="pb-3 pt-3">
+          <div className="flex gap-3">
             {/* Channel Avatar */}
-            <Avatar className="h-10 w-10 flex-shrink-0">
+            <Avatar className="h-9 w-9 flex-shrink-0">
               <AvatarImage src={channelAvatar} />
               <AvatarFallback className="text-xs">
                 {channelName.substring(0, 2).toUpperCase()}
@@ -66,19 +70,18 @@ export function VideoCard({
 
             {/* Title & Channel Info */}
             <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-sm line-clamp-2 group-hover:text-primary transition-colors">
-                {title}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1 hover:text-foreground transition-colors">
-                {channelName}
+              <Link href={`/watch/${videoId}`}><h3 className="font-semibold text-sm line-clamp-2 text-foreground">{title}</h3></Link>
+              <p className="text-xs text-muted-foreground mt-1">
+                {channelId ? <Link href={`/channel/${channelId}`} className="hover:text-foreground" onClick={event => event.stopPropagation()}>{channelName}</Link> : channelName}
               </p>
               <p className="text-xs text-muted-foreground">
-                {formatCompactNumber(views)} views • {formatDistanceToNow(publishedAt)}
+                {views === undefined ? '' : `${formatCompactNumber(Number(views))} views • `}{formatDistanceToNow(publishedAt)}
               </p>
             </div>
+            <MoreVertical className="h-4 w-4 shrink-0 text-muted-foreground" />
           </div>
         </div>
       </Card>
-    </Link>
+    </article>
   );
 }

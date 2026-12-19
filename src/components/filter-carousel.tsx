@@ -43,7 +43,7 @@ export const FilterCarousel = ({
       {/* left fade */}
       <div
         className={cn(
-          'absolute left-12 top-0 bottom-0 w-12 z-10 bg-gradient-to-r from-white to-transparent pointer-events-none',
+          'absolute left-12 top-0 bottom-0 w-12 z-10 bg-gradient-to-r from-background to-transparent pointer-events-none',
           current === 1 && 'hidden'
         )}
       />
@@ -64,7 +64,8 @@ export const FilterCarousel = ({
             >
               <Badge
                 variant={!value ? 'default' : 'secondary'}
-                className="rounded-lg px-3 py-1 cursor-pointer whitespace-nowrap text-sm"
+                className="rounded-lg px-3 py-1 cursor-pointer whitespace-nowrap text-sm font-medium"
+                onClick={() => onSelect?.(null)}
               >
                 All
               </Badge>
@@ -82,10 +83,10 @@ export const FilterCarousel = ({
                 <CarouselItem key={item.value} className="pl-3 basis-auto">
                   <Badge
                     variant={value === item.value ? 'default' : 'secondary'}
-                    className="rounded-lg px-3 py-1 cursor-pointer whitespace-nowrap text-sm"
+                    className="rounded-lg px-3 py-1 cursor-pointer whitespace-nowrap text-sm font-medium"
                     onClick={() => {
                       if (onSelect) {
-                        onSelect(value === item.value ? null : item.value);
+                        onSelect(item.value);
                       }
                     }}
                   >
@@ -101,7 +102,7 @@ export const FilterCarousel = ({
       {/* right fade */}
       <div
         className={cn(
-          'absolute right-12 top-0 bottom-0 w-12 z-10 bg-gradient-to-l from-white to-transparent pointer-events-none',
+          'absolute right-12 top-0 bottom-0 w-12 z-10 bg-gradient-to-l from-background to-transparent pointer-events-none',
           current === count && 'hidden'
         )}
       />
