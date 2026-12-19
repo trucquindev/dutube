@@ -30,6 +30,12 @@ export function saveSession(session: AuthSession): void {
   window.dispatchEvent(new Event(CHANGE));
 }
 
+export function updateStoredUser(user: unknown): void {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(USER, JSON.stringify(user));
+  window.dispatchEvent(new Event(CHANGE));
+}
+
 export function clearSession(): void {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(ACCESS);
