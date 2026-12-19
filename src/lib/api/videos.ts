@@ -2,7 +2,7 @@
  * Videos API endpoints
  */
 
-import { get, post, patch, del, buildQueryString } from './client';
+import { ApiError, get, post, patch, del, buildQueryString } from './client';
 
 export interface Video {
   id: string;
@@ -10,7 +10,7 @@ export interface Video {
   playlist_id?: string | null;
   title: string;
   description: string;
-  thumbnail_url?: string;
+  thumbnail_url?: string | null;
   duration_seconds?: number | null;
   resolution?: string;
   visibility: 'public' | 'unlisted' | 'private';
@@ -60,7 +60,7 @@ export interface CreateVideoPayload {
   channelId: string;
   title: string;
   description?: string;
-  thumbnailUrl?: string;
+  thumbnailUrl?: string | null;
   visibility?: 'public' | 'private';
   playlistId?: string | null;
 }
@@ -68,15 +68,25 @@ export interface CreateVideoPayload {
 export interface UpdateVideoPayload {
   title?: string;
   description?: string;
-  thumbnailUrl?: string;
+  thumbnailUrl?: string | null;
   visibility?: 'public' | 'unlisted' | 'private';
   status?: 'draft' | 'published' | 'archived';
 }
 
 export interface ProcessingStatusResponse {
-  status: string;
-  moderation_status: string;
-  processing_status: string;
+  status: Video['status'];
+  moderation_status: Video['moderation_status'];
+  processing_status: Video['processing_status'];
+}
+
+export interface ThumbnailUpload {
+  key: string;
+  url: string;
+  thumbnailUrl: string;
+  uploadUrl: string;
+  expiresAt: string;
+  method: 'PUT';
+  headers: Record<string, string>;
 }
 
 /**
@@ -185,6 +195,29 @@ export async function getMyVideos(token: string, query?: MyVideoQuery): Promise<
  */
 export async function getMyVideo(videoId: string, token: string): Promise<Video> {
   return get<Video>(`/videos/my/${videoId}`, token);
+}
+
+export async function getMyVideoPlayback(videoId: string, token: string): Promise<VideoPlayback> {
+  return get<VideoPlayback>(`/videos/my/${videoId}/playback`, token);
+}
+
+export async function initVideoThumbnail(videoId: string, mimeType: string, fileSize: number, token: string): Promise<ThumbnailUpload> {
+  return post<ThumbnailUpload>(`/videos/${videoId}/thumbnail/upload`, { mimeType, fileSize }, token);
+}
+
+export async function completeVideoThumbnail(videoId: string, key: string, mimeType: string, fileSize: number, token: string): Promise<Video> {
+  return post<Video>(`/videos/${videoId}/thumbnail/complete`, { key, mimeType, fileSize }, token);
+}
+
+export async function putVideoThumbnail(upload: ThumbnailUpload, file: File): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(upload.uploadUrl, { method: upload.method, headers: upload.headers, body: file, credentials: 'omit' });
+  } catch (error) {
+    if (error instanceof TypeError) throw new ApiError(0, 'THUMBNAIL_CORS_ERROR', 'Could not reach R2 from the browser. Check that the R2 bucket CORS policy allows this frontend origin and PUT requests.');
+    throw error;
+  }
+  if (!response.ok) throw new ApiError(response.status, 'THUMBNAIL_UPLOAD_FAILED', response.status === 403 ? 'R2 refused the thumbnail upload (403). Check the bucket CORS policy and R2 object-write permissions.' : `Thumbnail upload failed (${response.status}). Please try again.`);
 }
 
 /**

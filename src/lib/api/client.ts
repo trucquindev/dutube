@@ -54,17 +54,32 @@ function refreshAccessToken(): Promise<string | null> {
   if (refreshInFlight) return refreshInFlight;
   const refreshToken = storedRefreshToken();
   if (!refreshToken) return Promise.resolve(null);
-  refreshInFlight = (async () => {
-    const response = await fetch(`${API_BASE_URL}/auth/refresh`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: refreshToken }), signal: AbortSignal.timeout(10000) });
+  const run = async () => {
+    const current = storedRefreshToken();
+    if (current !== refreshToken) return storedAccessToken() ?? null;
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE_URL}/auth/refresh`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: refreshToken }), signal: AbortSignal.timeout(10000), credentials: 'omit' });
+    } catch (error) {
+      throw new ApiError(0, 'AUTH_REFRESH_UNAVAILABLE', 'Could not reach the identity service to refresh your session. Please try again.', error instanceof Error ? { reason: error.message } : undefined);
+    }
     if (!response.ok) {
-      if ([400,401,403].includes(response.status) && storedRefreshToken() === refreshToken) clearSession();
-      return null;
+      if ([400,401,403].includes(response.status)) {
+        if (storedRefreshToken() !== refreshToken) return storedAccessToken() ?? null;
+        await new Promise(resolve => setTimeout(resolve, 150));
+        if (storedRefreshToken() !== refreshToken) return storedAccessToken() ?? null;
+        clearSession();
+        return null;
+      }
+      throw new ApiError(response.status, 'AUTH_REFRESH_UNAVAILABLE', `Could not refresh your session (${response.status}). Please try again.`);
     }
     const session = await response.json() as AuthSession;
-    if (!session.access_token || !session.refresh_token) return null;
+    if (!session.access_token || !session.refresh_token) throw new ApiError(502, 'AUTH_REFRESH_UNAVAILABLE', 'The identity service returned an invalid session.');
     if (storedRefreshToken() === refreshToken) saveSession(session);
-    return session.access_token;
-  })().finally(() => { refreshInFlight = null; });
+    return storedAccessToken() ?? session.access_token;
+  };
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+  refreshInFlight = (locks ? locks.request('videomind-auth-refresh', run) : run()).finally(() => { refreshInFlight = null; });
   return refreshInFlight;
 }
 
