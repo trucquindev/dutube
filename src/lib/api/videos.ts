@@ -89,6 +89,30 @@ export interface ThumbnailUpload {
   headers: Record<string, string>;
 }
 
+export interface InitVideoUploadPayload { channelId: string; title: string; description?: string; visibility?: 'public' | 'private'; filename: string; mimeType: string; fileSize: number; thumbnail?: { mimeType: string; fileSize: number }; thumbnailUrl?: string; }
+export interface VideoUpload { videoId: string; uploadUrl: string; storageKey: string; expiresAt: string; method: 'PUT'; headers: { 'Content-Type': string }; thumbnailUrl?: string; thumbnail?: { key: string; url: string; uploadUrl: string; expiresAt: string; method: 'PUT'; headers: { 'Content-Type': string } }; }
+export interface CompleteVideoUpload { videoId: string; uploadStatus: string; status: string; processingStatus: string; moderationStatus: string; eventId: string; eventStatus: string; }
+
+export const initVideoUpload = (payload: InitVideoUploadPayload, token: string) => post<VideoUpload>('/videos/upload/init', payload, token);
+export const completeVideoUpload = (videoId: string, token: string) => post<CompleteVideoUpload>('/videos/upload/complete', { videoId }, token);
+
+export function putVideoFile(upload: VideoUpload, file: File, progress?: (value: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(upload.method, upload.uploadUrl);
+    xhr.withCredentials = false;
+    for (const [name, value] of Object.entries(upload.headers)) xhr.setRequestHeader(name, value);
+    xhr.upload.onprogress = event => { if (event.lengthComputable && event.total) progress?.(event.loaded / event.total); };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else reject(new ApiError(xhr.status, 'VIDEO_UPLOAD_FAILED', xhr.status === 403 ? 'R2 refused the video upload (403). Check CORS and object-write permissions on the private video bucket.' : `Video upload failed (${xhr.status}). Please try again.`));
+    };
+    xhr.onerror = () => reject(new ApiError(0, 'VIDEO_CORS_ERROR', 'Could not reach R2 from the browser. Check CORS and PUT permissions on the private video bucket.'));
+    xhr.onabort = () => reject(new ApiError(0, 'VIDEO_UPLOAD_ABORTED', 'Video upload was interrupted.'));
+    xhr.send(file);
+  });
+}
+
 /**
  * Lấy danh sách video công khai
  * GET /videos
